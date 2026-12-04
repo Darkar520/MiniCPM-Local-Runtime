@@ -1,6 +1,8 @@
-# MiniCPM Local Runtime — .gitignore (Fase Preparatoria + Compatibilidad Android/NDK)
+# ==============================================================================
+# MiniCPM Local Runtime — .gitignore (Fase Preparatoria + Upstream MiniCPM-V-Apps)
+# ==============================================================================
 
-# Modelos pesados y pesos binarios (NUNCA versionar)
+# --- Modelos pesados y pesos binarios (NUNCA versionar) ---
 *.gguf
 *.ggml
 *.bin
@@ -12,7 +14,7 @@
 models/
 weights/
 
-# Secretos, credenciales y configuraciones locales privadas
+# --- Secretos, credenciales y configuraciones locales privadas ---
 .env
 .env.*
 *.keystore
@@ -24,7 +26,7 @@ local.properties
 google-services.json
 secrets/
 
-# Artefactos de compilación Android / Gradle / CMake / NDK
+# --- Artefactos de compilación Android / Gradle / CMake / NDK ---
 .gradle/
 build/
 **/build/
@@ -41,25 +43,70 @@ build/
 captures/
 .externalNativeBuild/
 
-# IDEs y cachés locales del sistema operativo
+# --- IDEs y cachés locales ---
 .idea/
+MiniCPM-V-demo-Android/.idea/
 *.iml
 .vscode/
 .DS_Store
+__MACOSX
 Thumbs.db
 desktop.ini
 
-# Python / Node / cachés temporales
+# --- Python / Node / cachés temporales ---
 __pycache__/
 *.py[cod]
 .venv/
 venv/
 node_modules/
 
-# Salidas temporales y logs crudos no curados
+# --- Salidas temporales y logs crudos no curados ---
 *.log
 tmp/
 temp/
 diagnostics-out/
 benchmarks/results/*.raw.json
 benchmarks/results/*.log
+dist/
+
+# --- Reglas heredadas de OpenBMB/MiniCPM-V-Apps (iOS / HarmonyOS / QNN / notas locales) ---
+xcuserdata/
+*.xcscmblueprint
+*.xccheckout
+DerivedData/
+build-device/
+build-*/
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+Pods/
+Carthage/Build/
+fastlane/report.xml
+fastlane/Preview.html
+fastlane/screenshots/**/*.png
+fastlane/test_output
+iOSInjectionProject/
+build_tmp/
+build-derived/
+CLAUDE.md
+.claude/
+.cursor/
+MiniCPM-V-demo/thirdparty/llama.xcframework/
+MiniCPM-V-demo/thirdparty/llama.xcframework.bak/
+MiniCPM-V-demo/thirdparty/*_llama.xcframework/
+MiniCPM-V-demo/thirdparty/onnxruntime.xcframework/
+MiniCPM-V-demo-HarmonyOS/entry/oh_modules/
+MiniCPM-V-demo-HarmonyOS/oh_modules/
+MiniCPM-V-demo-HarmonyOS/build-profile.json5
+.hvigor/
+scripts/qnn/*.bin

@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.tianchi.minicpmv",
+    "vendor": "openbmb",
+    "versionCode": 11,
+    "versionName": "2.6",
+    "icon": "$media:app_icon",
+    "label": "$string:app_name"
+  }
+}
