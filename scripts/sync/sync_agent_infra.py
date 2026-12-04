@@ -529,7 +529,7 @@ def do_sync(root: Path, include_opencode: bool) -> int:
     manifest = build_manifest(root, roles_data, files_by_skill, expected)
     manifest_path = root / ".agents" / "manifests" / "agent_infra.manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
 
     print(
         f"SYNC OK: {len(files_by_skill)} skills canónicas, {len(roles_data.get('roles', []))} roles, "

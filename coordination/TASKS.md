@@ -7,9 +7,7 @@
 
 ## Tareas activas (`IN_PROGRESS`)
 
-| ID | Título | Agente responsable | Rama | Commit base | Archivos / módulos afectados | Dependencias | Criterios de aceptación | Estado | Riesgo de conflicto |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `PREP-001` | Infraestructura agéntica unificada multiplataforma (Fase 0) | Google Antigravity | `main` | `(root initial)` | `AGENTS.md`, `.agents/`, `.zcode/`, `.codex/`, `docs/`, `coordination/`, `scripts/`, `benchmarks/`, `tests/`, `.gitignore` | Ninguna | `validate_all.py` y `sync_agent_infra.py --check` en `PASS`, adaptadores sellados SHA-256, commit limpio en `main`, informe final con 26 entregables | `IN_PROGRESS` | Bajo (modo secuencial) |
+*(Ninguna tarea funcional en curso; Fase 0 cerrada a la espera del prompt maestro.)*
 
 ---
 
@@ -32,4 +30,6 @@
 
 ## Tareas completadas (`DONE`)
 
-*(Se actualizará al cerrar `PREP-001` tras ejecutar todas las validaciones y el commit consolidado.)*
+| ID | Título | Agente responsable | Rama | Commit base / resultante | Evidencia verificada | Fecha cierre |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `PREP-001` | Infraestructura agéntica unificada multiplataforma (Fase 0) | Google Antigravity (`2.34.0`) | `main` | `(root)` -> `bccd938` (+ commit de cierre documental) | `sync_agent_infra.py --check` (`PASS`, 11 skills, 10 roles, 34 derivados SHA-256), `validate_all.py` (`7/7 PASS`, incluye 3 controles negativos `rc=2`), `check_env.ps1`, `check_git_state.py`, `check_adb_device.py` | 2026-12-04 |

@@ -1,9 +1,9 @@
 # Estado de Desarrollo — MiniCPM Local Runtime
 
 - **Fecha de corte**: 2026-12-04
-- **Fase actual**: Fase 0 — Preparación de infraestructura agéntica unificada multiplataforma
+- **Fase actual**: Fase 0 — Infraestructura agéntica unificada multiplataforma (**COMPLETADA**)
 - **Rama activa**: `main`
-- **Commit de referencia**: `PENDIENTE_CONSOLIDACION_INICIAL` *(se actualizará inmediatamente al crear el commit consolidado de Fase 0)*
+- **Commit base de infraestructura**: `bccd938` (`chore(infra): establish unified multi-platform agentic infrastructure (Phase 0)`)
 - **Desarrollo funcional de la app**: **NO INICIADO** (detenido a la espera del prompt maestro)
 
 ---
@@ -12,17 +12,17 @@
 
 | Área | Estado | Evidencia / Detalle |
 | :--- | :--- | :--- |
-| Repositorio Git local | Configurado (`main`) | Inicializado explícitamente en `main` (evitando `init.defaultbranch=RCICI-X` del sistema) |
-| Contrato universal `AGENTS.md` | Creado | Raíz del proyecto, 21 reglas obligatorias, < 20 KB |
-| Biblioteca de 11 skills canónicas | Creada | `.agents/skills/<11 skills>/SKILL.md` (estándar `agentskills.io`) |
-| Roles agénticos universales | Creados | 10 roles en `.agents/roles/ROLES.json` independientes de proveedor |
-| Adaptadores multiplataforma | Configurados | Antigravity nativo, Codex nativo + `.codex/agents/*.toml`, ZCode `.zcode/skills/` + `.zcode/agents/*.md` generados y sellados por SHA-256 |
-| Documentación persistente (`docs/`) | Creada | 12 documentos modulares con responsabilidad única |
-| Coordinación (`coordination/`) | Creada | `TASKS.md`, `HANDOFF.md`, `history/` |
-| Scripts diagnóstico y sincronización | En implementación / validación | `scripts/diagnostics/`, `scripts/validation/`, `scripts/sync/` |
+| Repositorio Git local | Consolidado en `main` | Commit inicial `bccd938` (81 archivos, rama `main` explícita evitando `init.defaultbranch=RCICI-X`); `.gitattributes` con `eol=lf` para determinismo SHA-256 entre Windows y WSL2 |
+| Contrato universal `AGENTS.md` | **Validado** | Raíz del proyecto, 21 reglas obligatorias, `11,903` bytes (< 20 KB recomendados, < 24 KB límite Antigravity, < 32 KiB Codex) |
+| Biblioteca de 11 skills canónicas | **Validada** | `.agents/skills/<11 skills>/SKILL.md` conformes a `agentskills.io` |
+| Roles agénticos universales | **Validados** | 10 roles en `.agents/roles/ROLES.json` independientes de proveedor |
+| Adaptadores multiplataforma | **Configurados y sellados SHA-256** | Antigravity nativo (validado); Codex nativo + `.codex/agents/*.toml` (pendiente smoke test vivo); ZCode `.zcode/skills/` + `.zcode/agents/*.md` (pendiente smoke test vivo); 34 archivos derivados verificados |
+| Documentación persistente (`docs/`) | **Validada** | 12 documentos modulares con cero enlaces locales rotos |
+| Coordinación (`coordination/`) | **Activa** | `TASKS.md` (`PREP-001` cerrada), `HANDOFF.md` actualizado y copia archivada en `coordination/history/` |
+| Scripts diagnóstico, sync y validación | **Validados (`7/7 PASS`)** | `sync_agent_infra.py` (`--sync` idempotente + `--check`), `check_env.py`, `check_git_state.py`, `check_adb_device.py` y `validate_all.py` (incluye 3 controles negativos aislados con `rc=2`) |
 | Código upstream (`MiniCPM-V-Apps` + `llama.cpp-omni`) | **No clonado aún** (metadatos y `build.gradle.kts` auditados vía API) | Se incorporará tras el prompt maestro siguiendo ADR-002 |
 | Compilación nativa ARM64 local | **Bloqueada por dependencias faltantes** | Faltan **Android NDK `27.0.12077973`** y **CMake `4.1.2`** en `E:\AndroidToolchain\sdk`, además de exportar `ANDROID_HOME` y `JAVA_HOME` |
-| Dispositivo físico Huawei P50 Pro vía ADB | **No conectado durante la inspección** | `adb devices -l` devolvió lista vacía |
+| Dispositivo físico Huawei P50 Pro vía ADB | **No conectado durante la inspección** | `adb devices -l` devolvió lista vacía (`NO_DEVICE_CONNECTED`) |
 
 ---
 
@@ -54,5 +54,5 @@ Para minimizar consumo de tokens, consultar únicamente el archivo requerido por
   1. **Android NDK `27.0.12077973`** no instalado en `E:\AndroidToolchain\sdk\ndk\`.
   2. **CMake `4.1.2`** (requerido por `app/build.gradle.kts` upstream) no instalado en `E:\AndroidToolchain\sdk\cmake\` ni en Windows PATH.
   3. Variables de entorno `ANDROID_HOME`, `JAVA_HOME`, `GRADLE_USER_HOME` no definidas; Android Studio 2025.3 apunta a `C:\Users\irisp\AppData\Local\Android\Sdk` (inexistente).
-  4. Unidad `C:` tiene solo **6.02 GB libres** frente a **251.66 GB libres en `E:`**.
+  4. Unidad `C:` tiene solo **6.0 GB libres** frente a **251.66 GB libres en `E:`**.
   5. Divergencia de versiones en Codex: `codex-cli 0.27.0` global en npm vs `codex-cli 0.171.0-alpha.13.2` empaquetado en Codex Desktop `26.1120.6357.0`.
