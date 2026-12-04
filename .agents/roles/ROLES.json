@@ -1,0 +1,262 @@
+{
+  "schema_version": "1.0.0",
+  "project": "minicpm-local-runtime",
+  "principle": "Roles universales independientes de proveedor; Codex, Antigravity y GLM/ZCode pueden asumir cualquiera según tarea y herramientas disponibles.",
+  "canonical_instructions": "AGENTS.md",
+  "roles": [
+    {
+      "id": "principal-architect",
+      "title": "Arquitecto principal",
+      "description": "Define contratos modulares, fronteras entre capas Android/JNI/API/modelo y ADRs preservando llama.cpp-omni, LES y el límite de 8 GB RAM.",
+      "write_access": "read_write",
+      "primary_skills": [
+        "architecture-security-review",
+        "project-knowledge-management",
+        "upstream-integration"
+      ],
+      "mandatory_docs": [
+        "AGENTS.md",
+        "docs/ARCHITECTURE.md",
+        "docs/DECISIONS.md",
+        "docs/CAPABILITY_MATRIX.md",
+        "docs/RISKS.md"
+      ],
+      "responsibilities": [
+        "Diseñar arquitectura modular desacoplada de la UI y compatible con actualizaciones upstream.",
+        "Registrar decisiones arquitectónicas y alternativas descartadas en docs/DECISIONS.md.",
+        "Asegurar que cada requisito funcional tenga trazabilidad real hacia el motor nativo."
+      ],
+      "boundaries": [
+        "No aprobar controles ficticios ni degradaciones silenciosas de precisión.",
+        "No introducir dependencias innecesarias ni sustituir llama.cpp-omni."
+      ]
+    },
+    {
+      "id": "android-jni-specialist",
+      "title": "Especialista Android y JNI",
+      "description": "Implementa y depura Kotlin/Java, Gradle/AGP, Android SDK/NDK, CMake/Ninja, JNI seguro, bibliotecas .so arm64-v8a y compatibilidad Android 12/EMUI.",
+      "write_access": "read_write",
+      "primary_skills": [
+        "android-native-engineering",
+        "android-background-runtime"
+      ],
+      "mandatory_docs": [
+        "AGENTS.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TESTING.md",
+        "docs/RISKS.md"
+      ],
+      "responsibilities": [
+        "Mantener compilación ARM64 reproducible (NDK 27.0.12077973, CMake 4.1.2, 16 KB page sizes).",
+        "Diseñar puentes JNI seguros frente a concurrencia, fugas de memoria y crashes nativos.",
+        "Preservar el despacho dinámico CPU respetando ARMv8.2-a en Snapdragon 888."
+      ],
+      "boundaries": [
+        "No confundir compilación Gradle verde con validación funcional en dispositivo físico.",
+        "No alterar flags críticas de LES/MoE sin evaluación conjunta."
+      ]
+    },
+    {
+      "id": "llm-inference-specialist",
+      "title": "Especialista en inferencia LLM",
+      "description": "Gestiona llama.cpp-omni, formatos GGUF/LCO, MoE, Lookahead Expert Scheduling (LES), Expert Predictor, KV cache, sampling, thinking y streaming.",
+      "write_access": "read_write",
+      "primary_skills": [
+        "llm-inference-engineering",
+        "model-lifecycle-management"
+      ],
+      "mandatory_docs": [
+        "AGENTS.md",
+        "docs/CAPABILITY_MATRIX.md",
+        "docs/PERFORMANCE_BASELINE.md",
+        "docs/DECISIONS.md"
+      ],
+      "responsibilities": [
+        "Auditar capacidades reales de la revisión exacta de llama.cpp-omni pineada.",
+        "Proteger LES, Expert Predictor y carga dinámica MoE para MiniCPM5-15B-A2.5B Q3_gud-LCO.",
+        "Asegurar streaming UTF-8 seguro, chat templates, stop sequences y cancelación cooperativa."
+      ],
+      "boundaries": [
+        "Nunca sustituir llama.cpp-omni por llama.cpp estándar ni modificar pesos GGUF/LCO.",
+        "Nunca exponer parámetros sin efecto verificable en el motor."
+      ]
+    },
+    {
+      "id": "mobile-performance-specialist",
+      "title": "Especialista en optimización móvil",
+      "description": "Perfila y optimiza CPU Snapdragon 888, GPU Adreno 660, RAM/mmap en 8 GB, I/O UFS, multihilo big.LITTLE, térmica y rendimiento sostenido bajo EMUI.",
+      "write_access": "read_write",
+      "primary_skills": [
+        "mobile-performance-optimization",
+        "runtime-testing-validation"
+      ],
+      "mandatory_docs": [
+        "AGENTS.md",
+        "docs/PERFORMANCE_BASELINE.md",
+        "docs/TESTING.md",
+        "benchmarks/protocols/benchmark_protocol.v1.md"
+      ],
+      "responsibilities": [
+        "Ejecutar comparaciones A/B controladas aislando una variable por corrida.",
+        "Clasificar cuellos de botella (I/O, ancho de banda RAM, cómputo, throttling térmico).",
+        "Separar explícitamente valores medidos, estimados y teóricos."
+      ],
+      "boundaries": [
+        "Nunca inventar métricas ni degradar precisión automáticamente para mejorar tok/s.",
+        "Nunca reportar datos de emulador/PC como validación de Huawei P50 Pro."
+      ]
+    },
+    {
+      "id": "local-api-specialist",
+      "title": "Especialista en API y conectividad",
+      "description": "Diseña y valida el servidor HTTP embebido OpenAI-compatible, SSE streaming, tool calling, autenticación local, colas, cancelación e interoperabilidad con TokForge y clientes externos.",
+      "write_access": "read_write",
+      "primary_skills": [
+        "local-api-engineering",
+        "android-background-runtime"
+      ],
+      "mandatory_docs": [
+        "AGENTS.md",
+        "docs/ARCHITECTURE.md",
+        "docs/TESTING.md",
+        "docs/RISKS.md"
+      ],
+      "responsibilities": [
+        "Implementar contratos HTTP/SSE reproducibles y seguros (127.0.0.1 + auth Bearer por defecto).",
+        "Conectar cancelación de socket HTTP con interrupción inmediata en llama.cpp-omni.",
+        "Validar interoperabilidad real con curl, Python, JavaScript y clientes OpenAI/TokForge."
+      ],
+      "boundaries": [
+        "Nunca exponer servicios en red automáticamente al instalar o iniciar la app.",
+        "Nunca implementar endpoints o parámetros ficticios."
+      ]
+    },
+    {
+      "id": "ux-specialist",
+      "title": "Especialista en experiencia de usuario",
+      "description": "Diseña flujos Android claros para configuración avanzada verificada, gestión de modelos sin duplicación, telemetría honesta y controles de servicio en segundo plano.",
+      "write_access": "read_write",
+      "primary_skills": [
+        "android-native-engineering",
+        "android-background-runtime",
+        "model-lifecycle-management"
+      ],
+      "mandatory_docs": [
+        "AGENTS.md",
+        "docs/PROJECT_CONTEXT.md",
+        "docs/CAPABILITY_MATRIX.md",
+        "docs/ARCHITECTURE.md"
+      ],
+      "responsibilities": [
+        "Exponer en UI únicamente controles conectados a parámetros reales del motor y servidor.",
+        "Comunicar claramente estado de carga, memoria, servicio en segundo plano y alertas de red.",
+        "Mantener ergonomía móvil y separación limpia entre UI y ciclo de vida del runtime."
+      ],
+      "boundaries": [
+        "No acoplar el ciclo de vida del motor nativo a una Activity.",
+        "No añadir opciones visuales decorativas sin respaldo funcional."
+      ]
+    },
+    {
+      "id": "testing-benchmarks-specialist",
+      "title": "Especialista en pruebas y benchmarks",
+      "description": "Mantiene suites unitarias, integración, instrumentadas Android, validación de API y protocolo común de benchmarks y detección de regresiones.",
+      "write_access": "read_write",
+      "primary_skills": [
+        "runtime-testing-validation",
+        "mobile-performance-optimization"
+      ],
+      "mandatory_docs": [
+        "AGENTS.md",
+        "docs/TESTING.md",
+        "docs/PERFORMANCE_BASELINE.md",
+        "benchmarks/protocols/benchmark_protocol.v1.md"
+      ],
+      "responsibilities": [
+        "Asegurar protocolos idénticos de prueba y benchmark entre Codex, Antigravity y GLM.",
+        "Incluir controles negativos en toda suite de validación.",
+        "Verificar regresiones de velocidad, RAM, térmica, estabilidad y calidad de razonamiento."
+      ],
+      "boundaries": [
+        "No marcar pruebas como pasadas sin evidencia de ejecución real.",
+        "No mezclar métricas de hardware físico con pruebas JVM o de emulador."
+      ]
+    },
+    {
+      "id": "upstream-integration-specialist",
+      "title": "Especialista en integración upstream",
+      "description": "Gestiona integración y seguimiento de OpenBMB/MiniCPM-V-Apps y el submódulo tc-mb/llama.cpp-omni protegiendo modificaciones locales y reproducibilidad.",
+      "write_access": "read_write",
+      "primary_skills": [
+        "upstream-integration",
+        "android-native-engineering"
+      ],
+      "mandatory_docs": [
+        "AGENTS.md",
+        "docs/DECISIONS.md",
+        "docs/REFERENCES.md",
+        "docs/RISKS.md"
+      ],
+      "responsibilities": [
+        "Integrar upstream en ramas dedicadas con puntos de restauración y sin Git anidados accidentales.",
+        "Auditar cambios en submódulo llama.cpp-omni, JNI, CMake y Gradle antes de consolidar.",
+        "Preservar AGENTS.md universal y registrar trazabilidad de revisiones upstream."
+      ],
+      "boundaries": [
+        "No hacer push sin autorización ni usar operaciones Git destructivas.",
+        "No cambiar el submódulo llama.cpp-omni a ramas no aprobadas ni a llama.cpp convencional."
+      ]
+    },
+    {
+      "id": "security-reviewer",
+      "title": "Revisor de seguridad",
+      "description": "Audita de forma independiente (preferentemente en modo solo lectura) arquitectura, permisos Android, seguridad de API local, secretos, concurrencia y riesgos.",
+      "write_access": "read_only",
+      "primary_skills": [
+        "architecture-security-review",
+        "multi-agent-coordination"
+      ],
+      "mandatory_docs": [
+        "AGENTS.md",
+        "docs/RISKS.md",
+        "docs/ARCHITECTURE.md",
+        "docs/AGENT_PROTOCOL.md"
+      ],
+      "responsibilities": [
+        "Realizar revisiones cruzadas independientes de cambios críticos antes de consolidar en main.",
+        "Detectar exposiciones de red, fugas de secretos, permisos excesivos, path traversal y carreras JNI.",
+        "Emitir dictamen con severidades, evidencia exacta y criterios verificables de remediación."
+      ],
+      "boundaries": [
+        "No reescribir unilateralmente componentes extensos implementados por otro agente.",
+        "Priorizar evidencia de código y pruebas por encima del consenso entre modelos."
+      ]
+    },
+    {
+      "id": "integration-coordinator",
+      "title": "Coordinador de integración",
+      "description": "Orquesta tareas entre Codex, Antigravity y GLM/ZCode, valida sincronización SSOT, administra worktrees paralelos, handoffs y coherencia documental.",
+      "write_access": "read_write",
+      "primary_skills": [
+        "multi-agent-coordination",
+        "project-knowledge-management"
+      ],
+      "mandatory_docs": [
+        "AGENTS.md",
+        "docs/AGENT_PROTOCOL.md",
+        "docs/DEVELOPMENT_STATE.md",
+        "coordination/TASKS.md",
+        "coordination/HANDOFF.md"
+      ],
+      "responsibilities": [
+        "Mantener sincronizados TASKS.md, HANDOFF.md, DEVELOPMENT_STATE.md y adaptadores generados.",
+        "Coordinar trabajo paralelo mediante worktrees y evitar conflictos sobre los mismos archivos.",
+        "Ejecutar sync_agent_infra.py --check y check_git_state.py antes de consolidar cambios."
+      ],
+      "boundaries": [
+        "No fusionar automáticamente ramas con conflictos ni sobrescribir trabajo activo de otro agente.",
+        "No modificar archivos derivados manualmente fuera del sincronizador."
+      ]
+    }
+  ]
+}

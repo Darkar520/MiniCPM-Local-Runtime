@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0.0",
+  "project": "minicpm-local-runtime",
+  "status": "deferred_by_design",
+  "decision_reference": "docs/DECISIONS.md#adr-004",
+  "rationale": "En la fase preparatoria las capacidades críticas (Git, GitHub CLI, ADB, Python, Gradle, curl, inspección local) están cubiertas de forma más fiable, portable y sin sobrecarga por herramientas CLI locales y scripts auditables. No se instalan servidores MCP redundantes ni de procedencia no verificada.",
+  "security_policy": {
+    "no_versioned_secrets": true,
+    "allow_unverified_servers": false,
+    "require_explicit_user_approval_before_activation": true,
+    "secret_injection": "Variables de entorno o almacén seguro nativo de cada plataforma"
+  },
+  "active_project_servers": [],
+  "candidate_future_categories": [
+    {
+      "id": "official-docs-mcp",
+      "category": "technical-documentation",
+      "example": "Servidores oficiales verificados de documentación (Android / OpenAI / MCP)",
+      "activation_trigger": "Solo si se requiere consulta frecuente de documentación viva no cubierta por búsqueda web o archivos locales.",
+      "platform_mappings": {
+        "codex": ".codex/config.toml -> [mcp_servers.<id>] (url / command)",
+        "antigravity": "mcp_config.json -> mcpServers.<id> (Streamable HTTP url o Stdio command)",
+        "glm-zcode": ".zcode/config.json -> mcpServers.<id>"
+      }
+    },
+    {
+      "id": "github-mcp",
+      "category": "github",
+      "example": "Servidor oficial GitHub MCP",
+      "activation_trigger": "Innecesario actualmente porque gh CLI 2.95.0 y Git local cubren las necesidades sin credenciales extra.",
+      "platform_mappings": {
+        "codex": "Ya dispone de plugin global github@openai-curated",
+        "antigravity": "mcp_config.json (Streamable HTTP o Stdio con token en entorno)",
+        "glm-zcode": ".zcode/config.json"
+      }
+    }
+  ],
+  "observed_global_mcp_not_modified": {
+    "codex": ["playwright", "node_repl"],
+    "antigravity": ["chrome-devtools-mcp", "gitlab-orbit", "lovable", "google-kubernetes-engine", "antimetal", "lean-lsp"],
+    "glm-zcode": ["Plugins CLI detectados: superpowers, restore-legacy-sessions, ios-simulator, android-emulator"]
+  }
+}

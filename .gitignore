@@ -1,0 +1,65 @@
+# MiniCPM Local Runtime — .gitignore (Fase Preparatoria + Compatibilidad Android/NDK)
+
+# Modelos pesados y pesos binarios (NUNCA versionar)
+*.gguf
+*.ggml
+*.bin
+*.onnx
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+models/
+weights/
+
+# Secretos, credenciales y configuraciones locales privadas
+.env
+.env.*
+*.keystore
+*.jks
+*.pem
+*.key
+*.p12
+local.properties
+google-services.json
+secrets/
+
+# Artefactos de compilación Android / Gradle / CMake / NDK
+.gradle/
+build/
+**/build/
+.cxx/
+**/.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.so
+*.a
+*.o
+*.obj
+captures/
+.externalNativeBuild/
+
+# IDEs y cachés locales del sistema operativo
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Python / Node / cachés temporales
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+node_modules/
+
+# Salidas temporales y logs crudos no curados
+*.log
+tmp/
+temp/
+diagnostics-out/
+benchmarks/results/*.raw.json
+benchmarks/results/*.log

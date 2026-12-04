@@ -1,0 +1,33 @@
+# Referencias Técnicas y Auditoría de Repositorios — MiniCPM Local Runtime
+
+> Fecha de verificación directa: **2026-12-04** (consultas solo-lectura vía GitHub REST API y documentación oficial vigente; sin clonaciones masivas).
+
+---
+
+## 1. Repositorios técnicos evaluados
+
+| Repositorio | Propósito | Licencia verificada | Revisión consultada (`branch` / `SHA` / fecha) | Utilidad técnica | Componentes reutilizables | Riesgos | Compatibilidad |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| [`OpenBMB/MiniCPM-V-Apps`](https://github.com/OpenBMB/MiniCPM-V-Apps) | App demo oficial iOS/Android/HarmonyOS para MiniCPM-V y MiniCPM5 | **MIT** (archivo `LICENSE`, `NOASSERTION` en API por bloque third-party) | `main` / `a7e37b7f4d0e` (`2026-12-01`) | **Repositorio base principal** del runtime Android (`MiniCPM-V-demo-Android`) | Proyecto Android Kotlin/Gradle/CMake, puentes `llama_jni.cpp`/`omni_jni.cpp`/`qnn_vit*.cpp`, gestión base de modelos, `.gitmodules` | Ya posee `AGENTS.md` raíz (colisión prevista en ADR-002); README dice CMake `3.22.1` pero `build.gradle.kts` exige `4.1.2`; `buildGgmlCpu_v86` puede fallar en Windows sin `.exe`/`-G Ninja` | Alta (`minSdk 24`, `targetSdk 36`, `arm64-v8a`; requiere NDK `27.0.12077973` y CMake `4.1.2`) |
+| [`tc-mb/llama.cpp-omni`](https://github.com/tc-mb/llama.cpp-omni) | Motor C/C++ de inferencia omni multimodal + LES/MoE/LCO | **MIT** | `master` / `7bee43349f06` (`2026-11-30`); pineado en `MiniCPM-V-Apps` a `eefebf4e399a` (`2026-11-23`) | **Motor de inferencia crítico protegido** (LES, Expert Predictor, MoE, LCO, VPM/APM/TTS) | Motor completo como submódulo Git (`shallow = true`), commits LES (`680a4777fb`, `eefebf4e39`, `49dc920b01`, `d364fca45a`) | Fork altamente especializado; incompatible con reemplazo directo por `ggml-org/llama.cpp`; historial completo pesa ~350 MB si no se usa shallow clone | Alta como submódulo oficial en `master` |
+| [`ggml-org/llama.cpp`](https://github.com/ggml-org/llama.cpp) | Referencia upstream de inferencia LLM y `llama-server` | **MIT** | `master` / `1579b0254527` (`2026-12-04`) | Referencia de arquitectura de contratos OpenAI API, SSE, sampling, GGUF y herramientas de servidor | Patrones de contrato OpenAI/SSE/tool-calling y documentación técnica GGUF | **NO intercambiable** con `llama.cpp-omni`; mezclar código sin auditar puede romper LES/LCO/MoE | Solo referencia (no incorporar como dependencia) |
+| [`android/ndk-samples`](https://github.com/android/ndk-samples) | Ejemplos oficiales de integración Android NDK, JNI y CMake | **Apache-2.0** | `main` / `abb0d8ef36a5` (`2026-09-25`) | Patrones oficiales de CMake/NDK, carga segura de `.so`, Vulkan/NDK y depuración nativa | Plantillas CMake/JNI y patrones de pruebas nativas | Algunos ejemplos apuntan a versiones antiguas de AGP/NDK | Solo referencia |
+| [`android/platform-samples`](https://github.com/android/platform-samples) | Ejemplos oficiales de APIs de plataforma Android | **Apache-2.0** | `main` / `2a01001118c8` (`2026-11-18`) | Referencia oficial para Foreground Services, Scoped Storage/SAF, ciclo de vida y notificaciones Android 12–16 | Patrones de FGS, permisos modernos y manejo de almacenamiento | No cubre particularidades OEM de Huawei EMUI | Solo referencia |
+| [`openai/skills`](https://github.com/openai/skills) | Catálogo oficial de skills para Codex (`.curated`: 39, `.system`: 5) | Custom / por skill (`NONE/CUSTOM` en raíz API) | `main` / `49f948faa925` (`2026-06-24`) | Referencia de estructura y calidad de skills portables | Patrones de diseño de `SKILL.md`; ninguna skill del catálogo cubre Android NDK/`llama.cpp-omni`/EMUI | Solapamiento innecesario y ruido de contexto si se importan skills ajenas al dominio (ver ADR-005) | Evaluado y **no instalado** por decisión explícita |
+| [`agentskills/agentskills`](https://github.com/agentskills/agentskills) | Especificación oficial del estándar abierto Agent Skills (`SKILL.md`) | **Apache-2.0** | `main` / `83021e2be457` (`2026-11-04`) | Contrato normativo para el frontmatter y estructura de las 11 skills en `.agents/skills/` | Especificación `name`, `description`, `compatibility`, `metadata`, divulgación progresiva | Campos experimentales como `allowed-tools` pueden variar entre clientes | Alta — adoptado como estándar canónico |
+| [`modelcontextprotocol/servers`](https://github.com/modelcontextprotocol/servers) | Servidores de referencia del estándar MCP | Transición **MIT -> Apache-2.0** (docs CC-BY-4.0) | `main` / `b502fd9fc711` (`2026-11-27`) | Referencia de seguridad y arquitectura MCP si se requiere en fases futuras | Patrones Stdio / Streamable HTTP | Complejidad y gestión de credenciales redundantes en Fase 0 frente a CLI locales (`git`, `gh`, `adb`, `python`) | Diferido por diseño (ADR-004) |
+
+---
+
+## 2. Estándares y documentación oficial de plataformas consultada
+
+| Recurso | URL | Hallazgos clave aplicados |
+| :--- | :--- | :--- |
+| **AGENTS.md Standard** | https://agents.md/ | Markdown plano sin frontmatter obligatorio en raíz; estándar abierto bajo Linux Foundation Agentic AI Foundation; reconocido por Codex, Antigravity, ZCode y OpenCode. |
+| **Agent Skills Standard** | https://agentskills.io/ | Directorio `<skill-name>/SKILL.md`, `name` en minúsculas con guiones idéntico a carpeta (≤ 64 chars), `description` accionable (≤ 1024 chars), carga progresiva. |
+| **Model Context Protocol** | https://modelcontextprotocol.io/ | Transportes Stdio y Streamable HTTP; prohibido almacenar secretos en archivos versionados. |
+| **OpenAI Codex Docs** | https://developers.openai.com/codex/ | Descubre `AGENTS.md` (32 KiB default), `.agents/skills/` (jerárquico hasta raíz repo), `.codex/config.toml` y subagentes `.codex/agents/*.toml`. |
+| **Google Antigravity Docs** | https://antigravity.google/docs/ y skill builtin `agy-customizations` | Descubre `AGENTS.md` (cap 24,000 bytes/archivo, deduplicado; `GEMINI.md` innecesario), `.agents/skills/`, `.agents/skills.json`, `.agents/hooks.json`, `mcp_config.json`. |
+| **ZCode Docs (GLM / Z.ai)** | https://zcode.z.ai/en/docs/ | Descubre `AGENTS.md` en raíz; skills de workspace en `.zcode/skills/<name>/SKILL.md` (invocables con `$` o auto); subagentes con frontmatter camelCase sin anidamiento; recarga en vivo con `/reload`. |
+| **OpenCode Docs (secundario)** | https://opencode.ai/docs/ | Descubre `AGENTS.md` y `.opencode/skills/` / `opencode.json`; detectado localmente pero configurado para Anthropic, no GLM. |
+| **Android Developers** | https://developer.android.com/ | NDK, 16 KB page sizes, Foreground Services Android 12+, Scoped Storage/SAF, `ApplicationExitInfo`, perfilado y seguridad Android. |
