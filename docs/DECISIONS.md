@@ -93,3 +93,30 @@
   3. Recomendar al iniciar Fase 1 (antes de clonar `MiniCPM-V-Apps`, compilar NDK/CMake o usar cachés Gradle) operar en una ruta corta sin espacios ni OneDrive en `E:` (p. ej. `E:\Projects\minicpm-local-runtime`) y configurar `GRADLE_USER_HOME` y el SDK/NDK íntegramente en `E:\AndroidToolchain`.
 - **Alternativas descartadas**: Ignorar el límite de 6 GB en `C:` y compilar NDK/CMake dentro de OneDrive (fallos casi seguros por espacio insuficiente, bloqueos de sincronización y rutas con espacios en CMake/Ninja).
 - **Consecuencias**: Fase 0 limpia en el directorio actual y transición segura y planificada a Fase 1.
+
+---
+
+## ADR-008: Servidor HTTP local embebido en Kotlin compartiendo instancia única de `llama.cpp-omni` (en lugar de proceso `llama-server` separado)
+
+- **Fecha**: 2026-12-04
+- **Estado**: `ACEPTADA`
+- **Contexto**: La auditoría de `llama.cpp-omni/tools/server/` confirmó que el submódulo hereda `llama-server` (`server.cpp`, `server-context`, `cpp-httplib`), pero está diseñado como un ejecutable CLI autónomo que carga su propia instancia de `llama_model` (`LLAMA_BUILD_SERVER=OFF` en Android). En el Huawei P50 Pro (8 GB RAM) con `MiniCPM5-15B-A2.5B Q3_gud-LCO` (~6.8 GB), lanzar un segundo proceso o cargar una segunda copia del modelo provocaría OOM/LMK inmediato y violaría el requisito de motor compartido entre UI y API.
+- **Decisión**:
+  1. Implementar el servidor HTTP local (Fase 3) dentro del proceso Android (`BackgroundInferenceService`) en Kotlin/JVM con cola serializada (`GenerationScheduler`), compartiendo exactamente la misma instancia única de `llama_model`/`llama_context` que la interfaz de chat.
+  2. Reutilizar desde JNI las piezas de `llama-common` ya enlazadas en `libminicpm_v_demo.so` (`common_chat_templates_*`, `common_grammar` para JSON Schema/Tool Calling, `common_params_sampling::reasoning_budget_tokens`, `llama_perf_context()`), evitando duplicar lógica crítica del motor.
+- **Alternativas descartadas**:
+  - Compilar y ejecutar el binario `llama-server` como subproceso separado (duplica RAM, rompe control Android de ciclo de vida/notificaciones/auth/multimodalidad).
+  - Envolver `cpp-httplib` de `server-http.cpp` directamente vía JNI (acoplamiento frágil a internals de `tools/server`, peor integración con `AndroidKeystore`, lifecycle Android y depuración).
+- **Consecuencias**: Instancia única compartida en RAM, cancelación de socket conectada directamente a `llama_set_abort_callback()`, seguridad nativa Android y menor superficie de conflicto con actualizaciones de `llama.cpp-omni`.
+
+---
+
+## ADR-009: Exponer Memory Saver (`moe_slot_bank > 0`), Expert Predictor y guardia crash-safe de `mmap` como controles de primera clase en Android
+
+- **Fecha**: 2026-12-04
+- **Estado**: `ACEPTADA`
+- **Contexto**: La auditoría comparativa de `ModelInfo.kt:200` (Android) frente a `MiniCPMModelConst.swift:1391-1595` (iOS) y `llama.cpp-omni/include/llama.h:318-331,1022-1035` demostró que el motor ya implementa **Memory Saver** (`moe_slot_bank > 0`), **Expert Predictor** (`moe_expert_predictor`), **Lookahead Prefetch Depth** (`llama_set_moe_lookahead_prefetch_depth`) y **park/prewarm**, pero Android actualmente hardcodea `moeSlotBank = 0` (`Fastest` / full `mmap`), que en 8 GB RAM presenta riesgo de OOM/LMK bajo carga sostenida.
+- **Decisión**: Priorizar en Fase 1 la exposición completa y validada de los controles reales de LES (`Memory Saver` vs `Fastest`, `moe_slot_bank`, `moe_expert_predictor`, `lookahead_prefetch_depth`, ventana decode) junto con un mecanismo de recuperación automática ante cierre LMK durante carga en modo `Fastest`, garantizando siempre `use_extra_bufts = false` para archivos LCO.
+- **Alternativas descartadas**: Mantener `moeSlotBank = 0` fijo como en la demo Android actual (inestable en 8 GB al sumar `RuntimeService`, API local y contextos largos).
+- **Consecuencias**: Estabilidad sustancialmente mayor en el Huawei P50 Pro sin modificar pesos ni sacrificar el formato LCO ni el motor `llama.cpp-omni`.
+

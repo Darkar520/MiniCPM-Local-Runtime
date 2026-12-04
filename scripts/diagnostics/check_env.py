@@ -19,7 +19,7 @@ from typing import Any
 
 REQUIRED_NDK = "27.0.12077973"
 REQUIRED_CMAKE = "4.1.2"
-REQUIRED_PLATFORM = "android-36"
+REQUIRED_PLATFORM = "android-36.1"
 
 
 def run_first_line(cmd: list[str], env: dict[str, str] | None = None, timeout: int = 12) -> str | None:

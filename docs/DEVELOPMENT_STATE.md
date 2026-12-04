@@ -1,10 +1,13 @@
 # Estado de Desarrollo — MiniCPM Local Runtime
 
 - **Fecha de corte**: 2026-12-04
-- **Fase actual**: Fase 0 — Infraestructura agéntica unificada multiplataforma (**COMPLETADA**)
-- **Rama activa**: `main`
-- **Commit base de infraestructura**: `bccd938` (`chore(infra): establish unified multi-platform agentic infrastructure (Phase 0)`)
-- **Desarrollo funcional de la app**: **NO INICIADO** (detenido a la espera del prompt maestro)
+- **Fase actual**: **Fase 0 — Auditoría y Baseline COMPLETADA** (listas para iniciar Fase 1 tras revisión del usuario)
+- **Rama activa**: `dev/minicpm-local-runtime` (creada desde `main` tras integrar `upstream-baseline-a7e37b7`)
+- **Commits de referencia clave**:
+  - Infraestructura preparatoria SSOT: `bccd938`, `07eff17` (tag `pre-upstream-import`)
+  - Integración upstream `OpenBMB/MiniCPM-V-Apps@a7e37b7f4d0e`: `95d8ca8` (tag `upstream-baseline-a7e37b7`)
+  - Submódulo `tc-mb/llama.cpp-omni` pineado: `eefebf4e399a3cc99119cb097d6f4c9e8f329365` (`minicpm5moe : add trained expert predictor for lookahead prefetch (#163)`)
+- **Cambios funcionales sobre el código upstream**: **NINGUNO TODAVÍA** (base reproducible 100 % original validada)
 
 ---
 
@@ -12,47 +15,37 @@
 
 | Área | Estado | Evidencia / Detalle |
 | :--- | :--- | :--- |
-| Repositorio Git local | Consolidado en `main` | Commit inicial `bccd938` (81 archivos, rama `main` explícita evitando `init.defaultbranch=RCICI-X`); `.gitattributes` con `eol=lf` para determinismo SHA-256 entre Windows y WSL2 |
-| Contrato universal `AGENTS.md` | **Validado** | Raíz del proyecto, 21 reglas obligatorias, `11,903` bytes (< 20 KB recomendados, < 24 KB límite Antigravity, < 32 KiB Codex) |
-| Biblioteca de 11 skills canónicas | **Validada** | `.agents/skills/<11 skills>/SKILL.md` conformes a `agentskills.io` |
-| Roles agénticos universales | **Validados** | 10 roles en `.agents/roles/ROLES.json` independientes de proveedor |
-| Adaptadores multiplataforma | **Configurados y sellados SHA-256** | Antigravity nativo (validado); Codex nativo + `.codex/agents/*.toml` (pendiente smoke test vivo); ZCode `.zcode/skills/` + `.zcode/agents/*.md` (pendiente smoke test vivo); 34 archivos derivados verificados |
-| Documentación persistente (`docs/`) | **Validada** | 12 documentos modulares con cero enlaces locales rotos |
-| Coordinación (`coordination/`) | **Activa** | `TASKS.md` (`PREP-001` cerrada), `HANDOFF.md` actualizado y copia archivada en `coordination/history/` |
-| Scripts diagnóstico, sync y validación | **Validados (`7/7 PASS`)** | `sync_agent_infra.py` (`--sync` idempotente + `--check`), `check_env.py`, `check_git_state.py`, `check_adb_device.py` y `validate_all.py` (incluye 3 controles negativos aislados con `rc=2`) |
-| Código upstream (`MiniCPM-V-Apps` + `llama.cpp-omni`) | **No clonado aún** (metadatos y `build.gradle.kts` auditados vía API) | Se incorporará tras el prompt maestro siguiendo ADR-002 |
-| Compilación nativa ARM64 local | **Bloqueada por dependencias faltantes** | Faltan **Android NDK `27.0.12077973`** y **CMake `4.1.2`** en `E:\AndroidToolchain\sdk`, además de exportar `ANDROID_HOME` y `JAVA_HOME` |
-| Dispositivo físico Huawei P50 Pro vía ADB | **No conectado durante la inspección** | `adb devices -l` devolvió lista vacía (`NO_DEVICE_CONNECTED`) |
+| Infraestructura agéntica SSOT | **Validada** | `AGENTS.md` (`11,903` bytes), 11 skills canónicas, 10 roles, 34 derivados sellados SHA-256 (`sync_agent_infra.py --check`: `PASS`) |
+| Integración upstream (`MiniCPM-V-Apps` + `llama.cpp-omni`) | **Completada** | Commit `95d8ca8` en `main`, submódulo `eefebf4e399a` shallow/single-branch, `AGENTS.md` upstream archivado en `docs/upstream/UPSTREAM_MINICPM_V_APPS_AGENTS.md` |
+| Auditoría de arquitectura Android, JNI y motor | **Completada** | Mapa real en `docs/ARCHITECTURE.md`, inventario real de capacidades en `docs/CAPABILITY_MATRIX.md`, plan basado en código en `docs/ROADMAP.md`, ADRs `ADR-008` y `ADR-009` |
+| Toolchain nativa ARM64 en `E:\AndroidToolchain\sdk` | **Lista (`arm64_native_build_ready=True`)** | Instalados `ndk;27.0.12077973`, `cmake;4.1.2`, `platforms;android-36.1`, `build-tools;36.1.0` en `E:` (245 GB libres) |
+| Pruebas unitarias JVM upstream (`:app:testDebugUnitTest`) | **Validado (`25/25 PASS`)** | `ExampleUnitTest` (1/1), `OcrTableTest` (17/17), `VisionSizeTest` (7/7), 0 fallos/errores |
+| Compilación base ARM64 sin modificar (`:app:assembleDebug`) | **Validada (`BUILD SUCCESSFUL`)** | APK `38.27 MB` (`com.tianchi.minicpmv` v2.6 / `versionCode 18`, `arm64-v8a`, 18 `.so`, alineación ELF `0x4000` / 16 KB verificada) en worktree aislado `E:\worktrees\minicpm-baseline-build` con `-x buildGgmlCpu_v86` por deadlock Windows `ProcessBuilder.inheritIO()` en `app/build.gradle.kts:150` |
+| Validación funcional y benchmarks en Huawei P50 Pro | **`PENDIENTE_HARDWARE_FISICO`** | Ningún dispositivo conectado por ADB durante esta sesión; la compilación verde no equivale a validación funcional (Reglas 9 y 10) |
+| Smoke tests vivos en Codex Desktop y ZCode 4.0.0 | **`PENDIENTE_VALIDACION`** | Prompts listos en `docs/PLATFORM_COMPATIBILITY.md` (`PREP-002`, `PREP-003`) |
 
 ---
 
 ## 2. Índice de conocimiento del proyecto (para carga selectiva)
 
-Para minimizar consumo de tokens, consultar únicamente el archivo requerido por la tarea:
-
 - **Reglas e invariantes**: `AGENTS.md`
-- **Contexto, hardware y alcance**: `docs/PROJECT_CONTEXT.md`
-- **Arquitectura real vs. propuesta**: `docs/ARCHITECTURE.md`
-- **Fases y criterios de salida**: `docs/ROADMAP.md`
-- **Decisiones arquitectónicas (ADRs)**: `docs/DECISIONS.md`
-- **Capacidades verificadas vs. pendientes**: `docs/CAPABILITY_MATRIX.md`
-- **Riesgos y mitigaciones**: `docs/RISKS.md`
-- **Protocolos de prueba y comandos**: `docs/TESTING.md`
-- **Línea base de rendimiento**: `docs/PERFORMANCE_BASELINE.md`
+- **Contexto y hardware objetivo**: `docs/PROJECT_CONTEXT.md`
+- **Mapa técnico real (Android, JNI, LES, background, HTTP server) y arquitectura objetivo**: `docs/ARCHITECTURE.md`
+- **Inventario real de capacidades del motor `llama.cpp-omni@eefebf4e399a`**: `docs/CAPABILITY_MATRIX.md`
+- **Plan de implementación basado en código (Fases 0–7)**: `docs/ROADMAP.md`
+- **Decisiones arquitectónicas (`ADR-001` a `ADR-009`)**: `docs/DECISIONS.md`
+- **Riesgos reales y mitigaciones (`R-01` a `R-12`)**: `docs/RISKS.md`
+- **Comandos de compilación base y pruebas**: `docs/TESTING.md`
+- **Línea base de rendimiento (pendiente hardware físico)**: `docs/PERFORMANCE_BASELINE.md`
 - **Repositorios, licencias y revisiones**: `docs/REFERENCES.md`
-- **Protocolo multiagente (inicio, cierre, paralelo, revisión cruzada)**: `docs/AGENT_PROTOCOL.md`
-- **Compatibilidad Codex / Antigravity / GLM y prompts de smoke test**: `docs/PLATFORM_COMPATIBILITY.md`
+- **Protocolo multiagente y compatibilidad**: `docs/AGENT_PROTOCOL.md`, `docs/PLATFORM_COMPATIBILITY.md`
 - **Tablero de tareas y última transferencia**: `coordination/TASKS.md`, `coordination/HANDOFF.md`
-- **Inventario de herramientas y evaluación MCP**: `.agents/manifests/tools.inventory.json`, `.agents/manifests/mcp.logical.json`
 
 ---
 
-## 3. Dependencias locales detectadas vs. faltantes
+## 3. Worktree aislado de compilación base
 
-- **Disponibles**: Windows 11 x64 (`10.0.26200`), Git `2.51.0`, GitHub CLI `2.95.0`, Python `3.11.9`, Node `24.6.0` / npm `11.5.1`, Ninja `1.13.0`, `curl.exe 8.21.0`, PowerShell `5.1`, JDK Temurin `21.0.12.1+1` (`E:\Tools\jdk-21.0.12.1+1`, fuera de PATH), Android SDK (`E:\AndroidToolchain\sdk`: `cmdline-tools 19.0`, `platform-tools / adb 37.0.1`, `build-tools 35.0.0`, `platforms/android-36`, fuera de PATH), Gradle `8.13` (`E:\AndroidToolchain\gradle-8.13`), WSL2 Ubuntu (`cmake 4.2.3`, `ninja 1.13.2`, `clang 21.1.8`, `gcc 15.2.0`).
-- **Faltantes / desajustes**:
-  1. **Android NDK `27.0.12077973`** no instalado en `E:\AndroidToolchain\sdk\ndk\`.
-  2. **CMake `4.1.2`** (requerido por `app/build.gradle.kts` upstream) no instalado en `E:\AndroidToolchain\sdk\cmake\` ni en Windows PATH.
-  3. Variables de entorno `ANDROID_HOME`, `JAVA_HOME`, `GRADLE_USER_HOME` no definidas; Android Studio 2025.3 apunta a `C:\Users\irisp\AppData\Local\Android\Sdk` (inexistente).
-  4. Unidad `C:` tiene solo **6.0 GB libres** frente a **251.66 GB libres en `E:`**.
-  5. Divergencia de versiones en Codex: `codex-cli 0.27.0` global en npm vs `codex-cli 0.171.0-alpha.13.2` empaquetado en Codex Desktop `26.1120.6357.0`.
+- Ubicación: `E:\worktrees\minicpm-baseline-build` (detached HEAD `95d8ca8` = `upstream-baseline-a7e37b7`, sin espacios ni OneDrive, sobre unidad `E:` con ~245 GB libres).
+- Artefacto APK base listo para prueba en dispositivo físico vía `adb install`:
+  `E:\worktrees\minicpm-baseline-build\MiniCPM-V-demo-Android\app\build\outputs\apk\debug\app-debug.apk` (`38.27 MB`).
+- Nota de disco en host: unidad `C:` dispone de ~`5.38 GB` libres; mantener siempre `GRADLE_USER_HOME=E:\AndroidToolchain\gradle-cache`, `ANDROID_HOME=E:\AndroidToolchain\sdk` y compilaciones pesadas en `E:\worktrees\`.

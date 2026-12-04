@@ -6,66 +6,79 @@ Este documento concentra los comandos reproducibles y niveles de validación com
 
 ## 1. Niveles de validación (sin confundir capas)
 
-| Nivel | Qué demuestra | Qué NO demuestra | Estado actual (Fase 0) |
+| Nivel | Qué demuestra | Qué NO demuestra | Estado actual |
 | :--- | :--- | :--- | :--- |
-| **Nivel 0 — Infraestructura agéntica SSOT** | Validez de `AGENTS.md`, 11 `SKILL.md`, 10 roles, enlaces internos, hashes SHA-256 y paridad de adaptadores `.zcode/` y `.codex/`. | No valida código Android ni motor nativo. | **ACTIVO Y EJECUTABLE** |
-| **Nivel 1 — Entorno y Git** | Disponibilidad de herramientas, espacio en disco, rama/worktrees, ausencia de deriva y detección ADB. | No compila APK ni ejecuta inferencia. | **ACTIVO Y EJECUTABLE** |
-| **Nivel 2 — Pruebas unitarias JVM y contratos API** | Lógica Kotlin, parsers GGUF/config, colas, SSE, auth, controles negativos sin hardware físico. | No valida ABI ARM64, JNI ni LES en dispositivo. | `PENDIENTE_FASE_FUNCIONAL` |
-| **Nivel 3 — Compilación nativa `arm64-v8a`** | Gradle + AGP + NDK `27.0.12077973` + CMake `4.1.2` + bibliotecas `.so` empaquetadas con páginas de 16 KB. | No valida ejecución funcional, RAM ni EMUI (Regla 9). | `BLOQUEADO_DEPENDENCIA` (faltan NDK/CMake y código upstream) |
-| **Nivel 4 — Validación funcional y benchmarks en Huawei P50 Pro** | Carga real de `MiniCPM5-15B-A2.5B Q3_gud-LCO`, `tok/s`, TTFT, prefill, RAM máxima/sostenida, temperatura, segundo plano EMUI y calidad de razonamiento. | Es el nivel autoritativo final (Regla 10). | `PENDIENTE_HARDWARE_FISICO` |
+| **Nivel 0 — Infraestructura agéntica SSOT** | Validez de `AGENTS.md`, 11 `SKILL.md`, 10 roles, enlaces internos, hashes SHA-256 y paridad de adaptadores `.zcode/` y `.codex/`. | No valida código Android ni motor nativo. | **VALIDADO (`PASS`, `7/7`)** |
+| **Nivel 1 — Entorno y Git** | Disponibilidad de herramientas (`arm64_native_build_ready=True`), espacio en disco, rama/worktrees, ausencia de deriva y detección ADB. | No compila APK ni ejecuta inferencia. | **VALIDADO (`PASS`)** |
+| **Nivel 2 — Pruebas unitarias JVM (`:app:testDebugUnitTest`)** | Tests unitarios Kotlin/JVM (`ExampleUnitTest`, `OcrTableTest`, `VisionSizeTest`). | No valida ABI ARM64, JNI ni LES en dispositivo. | **VALIDADO (`25/25 PASS`)** |
+| **Nivel 3 — Compilación nativa `arm64-v8a` (`:app:assembleDebug`)** | Gradle 9.3.1 + AGP 9.1.1 + NDK `27.0.12077973` + CMake `4.1.2` + 18 bibliotecas `.so` con páginas de 16 KB (`0x4000`) y `DT_NEEDED` consistentes. | No valida ejecución funcional, RAM ni EMUI (Regla 9). | **VALIDADO (`BUILD SUCCESSFUL`, APK `38.27 MB`, `-x buildGgmlCpu_v86`)** |
+| **Nivel 4 — Validación funcional y benchmarks en Huawei P50 Pro** | Carga real de `MiniCPM5-15B-A2.5B Q3_gud-LCO`, `tok/s`, TTFT, prefill, RAM máxima/sostenida, temperatura, segundo plano EMUI y calidad de razonamiento. | Nivel autoritativo final (Regla 10). | **`PENDIENTE_HARDWARE_FISICO`** |
 
 ---
 
-## 2. Comandos reproducibles activos hoy (Fase 0)
-
-Ejecutar desde la raíz del repositorio (válido en PowerShell y en shells POSIX/WSL con Python 3.11+):
+## 2. Comandos reproducibles de infraestructura y diagnóstico
 
 ```powershell
-# 1. Validar infraestructura agéntica SSOT (AGENTS.md, 11 skills, roles, docs, adaptadores SHA-256)
+# Validar infraestructura agéntica SSOT (AGENTS.md, 11 skills, roles, docs, adaptadores SHA-256)
 python scripts/sync/sync_agent_infra.py --check
 
-# 2. Regenerar adaptadores derivados (.zcode/skills, .zcode/agents, .codex/agents) y actualizar manifiesto
+# Regenerar adaptadores derivados (.zcode/skills, .zcode/agents, .codex/agents) y actualizar manifiesto
 python scripts/sync/sync_agent_infra.py --sync
 
-# 3. Inspeccionar entorno de desarrollo, Android SDK/NDK/JDK/Gradle/CMake/Ninja y disco
+# Diagnósticos solo-lectura de entorno, Git y ADB
 python scripts/diagnostics/check_env.py
-
-# 4. Verificar estado de Git, worktrees, conflictos y coherencia con HANDOFF.md
 python scripts/diagnostics/check_git_state.py
-
-# 5. Consultar dispositivo ADB conectado (ABI, RAM, almacenamiento, batería/temperatura)
 python scripts/diagnostics/check_adb_device.py
 
-# 6. Ejecutar suite completa de validación de Fase 0 (incluye controles negativos de deriva)
+# Suite integral de infraestructura (incluye 3 controles negativos aislados)
 python scripts/validation/validate_all.py
 ```
 
-Wrappers PowerShell equivalentes disponibles: `scripts/sync/sync_agent_infra.ps1` y `scripts/diagnostics/check_env.ps1`.
+---
+
+## 3. Comando reproducible de compilación base Android en Windows (en unidad `E:`)
+
+> Usar un worktree sin espacios ni OneDrive (p. ej. `E:\worktrees\minicpm-baseline-build`) y cachés en `E:\AndroidToolchain` debido al espacio limitado de `C:` (~5.4 GB libres).
+> Nota sobre Windows: la tarea upstream `:app:buildGgmlCpu_v86` (`app/build.gradle.kts:150`) se bloquea en Windows por `ProcessBuilder.inheritIO()`; excluirla con `-x buildGgmlCpu_v86` compila sin modificar código fuente todas las librerías ARM64 requeridas por Snapdragon 888 (ARMv8.2-a).
+
+```powershell
+$env:JAVA_HOME = "E:\Tools\jdk-21.0.12.1+1"
+$env:ANDROID_HOME = "E:\AndroidToolchain\sdk"
+$env:ANDROID_SDK_ROOT = "E:\AndroidToolchain\sdk"
+$env:GRADLE_USER_HOME = "E:\AndroidToolchain\gradle-cache"
+$env:ANDROID_USER_HOME = "E:\AndroidToolchain\android-user"
+$env:TEMP = "E:\AndroidToolchain\temp"
+$env:TMP = "E:\AndroidToolchain\temp"
+$env:PATH = "E:\Tools\jdk-21.0.12.1+1\bin;E:\AndroidToolchain\sdk\cmake\4.1.2\bin;E:\AndroidToolchain\sdk\platform-tools;" + $env:PATH
+
+Set-Location "E:\worktrees\minicpm-baseline-build\MiniCPM-V-demo-Android"
+cmd /c 'gradlew.bat --no-daemon "-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8" :app:testDebugUnitTest :app:assembleDebug -x buildGgmlCpu_v86 --console=plain'
+```
+
+### Verificación post-compilación de APK y alineación ELF de 16 KB
+
+```powershell
+$apk = "E:\worktrees\minicpm-baseline-build\MiniCPM-V-demo-Android\app\build\outputs\apk\debug\app-debug.apk"
+& "E:\AndroidToolchain\sdk\build-tools\36.1.0\aapt2.exe" dump badging $apk | Select-String -Pattern '^package:|sdkVersion:|targetSdkVersion:|native-code:'
+$readelf = "E:\AndroidToolchain\sdk\ndk\27.0.12077973\toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-readelf.exe"
+& $readelf -l <ruta-a-libminicpm_v_demo.so> | Select-String -Pattern 'LOAD'
+```
+
+### Instalación en Huawei P50 Pro (cuando el dispositivo esté conectado por ADB)
+
+```powershell
+& "E:\AndroidToolchain\sdk\platform-tools\adb.exe" devices -l
+& "E:\AndroidToolchain\sdk\platform-tools\adb.exe" install -r "E:\worktrees\minicpm-baseline-build\MiniCPM-V-demo-Android\app\build\outputs\apk\debug\app-debug.apk"
+```
 
 ---
 
-## 3. Controles negativos obligatorios
+## 4. Controles negativos obligatorios
 
-- **Infraestructura agéntica**: `scripts/validation/validate_all.py` incluye un control negativo en memoria/directorio temporal aislado que introduce deriva deliberada en una copia y verifica que el validador devuelve error (`DRIFT`, código `2`) en lugar de falso `PASS`.
-- **Fases funcionales futuras** (ver skills `local-api-engineering`, `model-lifecycle-management`, `runtime-testing-validation`):
-  - Petición sin token o con token inválido -> HTTP `401`.
-  - Petición concurrente por encima del límite de cola -> HTTP `429` o `503` sin corromper sesión activa.
-  - Desconexión abrupta de cliente SSE -> cancelación nativa real y liberación de recurso.
-  - Archivo GGUF/LCO corrupto o truncado -> fallo controlado sin crash nativo ni copia parcial huérfana.
-  - Imagen enviada a modelo solo-texto (`MiniCPM5-15B-A2.5B`) -> error explícito, nunca respuesta inventada.
-
----
-
-## 4. Plantilla de validación de API local (fases futuras)
-
-Cuando exista el servidor HTTP local en fases posteriores (vía `adb forward tcp:8080 tcp:<PORT>` sin exponer Wi-Fi):
-
-- **curl**: validar `/v1/models`, `/v1/chat/completions` (`stream: false` y `stream: true`), auth `401` y cancelación.
-- **Python**: cliente reproducible con `urllib` / SDK oficial `openai` apuntando a `http://127.0.0.1:8080/v1`.
-- **JavaScript / Node.js**: cliente reproducible con `fetch` + `ReadableStream` SSE y SDK `openai`.
-
----
-
-## 5. Regla de registro de evidencias
-
-Ninguna tarea se marca como `DONE` en `coordination/TASKS.md` sin anotar en `coordination/HANDOFF.md`: comando exacto ejecutado, código de salida, plataforma ejecutora, commit/referencia y alcance real de lo validado frente a lo pendiente.
+- **Infraestructura agéntica (activos en `validate_all.py`)**: deriva en `.zcode/skills/`, desajuste de `name` en `SKILL.md` y enlace local roto en `AGENTS.md` verificados en copias temporales aisladas (`rc=2`).
+- **Fases funcionales futuras (Fases 1–7)**:
+  - Configuración `n_ctx` o `use_mlock` peligrosa para 8 GB RAM -> advertencia/bloqueo verificable.
+  - Petición sin token o token inválido -> HTTP `401`.
+  - Petición concurrente por encima del límite de cola -> HTTP `429`/`503` sin corromper sesión activa.
+  - Desconexión abrupta SSE -> abort nativo vía `llama_set_abort_callback()` y liberación limpia.
+  - GGUF/LCO corrupto o truncado -> rechazo controlado mediante validación de cabecera / `llama_moe_experts_geometry_from_file()`.

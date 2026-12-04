@@ -31,9 +31,16 @@ def run_py(script: Path, args: list[str]) -> tuple[int, str, str]:
 
 
 def copy_repo_for_control(root: Path, dst: Path) -> None:
-    def ignore(_dir: str, names: list[str]) -> set[str]:
-        return {n for n in names if n in (".git", "__pycache__", ".venv", "node_modules")}
-    shutil.copytree(root, dst, ignore=ignore)
+    """Copia únicamente la infraestructura agéntica y documental para controles negativos rápidos."""
+    dst.mkdir(parents=True, exist_ok=True)
+    for rel in ("AGENTS.md",):
+        src = root / rel
+        if src.exists():
+            shutil.copy2(src, dst / rel)
+    for dname in (".agents", ".zcode", ".codex", "docs", "coordination", "benchmarks"):
+        src_dir = root / dname
+        if src_dir.exists():
+            shutil.copytree(src_dir, dst / dname)
 
 
 def main() -> int:

@@ -89,7 +89,7 @@
     ".agents/adapters/codex/ADAPTER.md": "e59e254f72d0951a81be7d6cd62755a2f59607c317806d8bb741b614080099ed",
     ".agents/adapters/glm-zcode/ADAPTER.md": "988f894dc4ef2a6417697a46e2c2ff597126f220eb8953c13923a9ae969eb3d0",
     ".agents/manifests/mcp.logical.json": "c6a7ab207fd0bb21c218b93f3ed6acae13e331dcf69bc3ee99e7b523acb37ca6",
-    ".agents/manifests/tools.inventory.json": "9f488cbf2d42f2a857e8ba4eefb5035872c0d37a8ba8c74a7c145cf8480c51be",
+    ".agents/manifests/tools.inventory.json": "c8708deb8bd3459a5ad771265aaac1c39697ebea403cc6544812736601a18ea5",
     ".agents/roles/README.md": "dab16dc05919bce8de7a4cc84770b058f70ed8b960fa39c59d2613cc0c347fdc",
     ".agents/roles/ROLES.json": "07166f9d31911c389cec3580b66c7bc96b1c3b25058fa1e19e8e176838f19886",
     ".agents/skills/android-background-runtime/SKILL.md": "f707b574da596f170e57bae472046c5ae291f487ccd77fb656d7ccecae0d35d9",
