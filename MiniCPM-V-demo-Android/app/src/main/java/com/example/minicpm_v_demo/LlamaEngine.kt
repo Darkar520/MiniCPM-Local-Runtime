@@ -6,19 +6,24 @@ import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.ExecutorCoroutineDispatcher
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
@@ -27,7 +32,9 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 sealed class LlamaState {
     object Uninitialized : LlamaState()
@@ -40,7 +47,7 @@ sealed class LlamaState {
     object ProcessingUserPrompt : LlamaState()
     object Generating : LlamaState()
     object UnloadingModel : LlamaState()
-    data class Error(val exception: Exception) : LlamaState()
+    data class Error(val exception: RuntimeError) : LlamaState()
 }
 
 class LlamaEngine private constructor(
@@ -71,6 +78,9 @@ class LlamaEngine private constructor(
         private const val KEY_IMAGE_MAX_SLICE = "image_max_slice_nums"
         private const val KEY_MODEL_SWITCHED = "model_switched"
         private const val KEY_ENABLE_THINKING = "enable_thinking"
+        private const val KEY_LOCAL_GGUF_URI = "local_gguf_uri"
+        private const val KEY_LOCAL_GGUF_NAME = "local_gguf_name"
+        private const val KEY_PREFER_LOCAL_GGUF = "prefer_local_gguf"
 
         // MiniCPM-V's hard upper bound on slice count.  Values higher than 9
         // get clamped by clip.cpp::get_best_grid anyway; we cap on the UI
@@ -86,9 +96,11 @@ class LlamaEngine private constructor(
 
         fun getInstance(context: Context): LlamaEngine =
             instance ?: synchronized(this) {
-                val nativeLibDir = context.applicationInfo.nativeLibraryDir
-                require(nativeLibDir.isNotBlank()) { "Expected a valid native library path!" }
-                LlamaEngine(context, nativeLibDir).also { instance = it }
+                instance ?: context.applicationContext.let { app ->
+                    val nativeLibDir = app.applicationInfo.nativeLibraryDir
+                    require(nativeLibDir.isNotBlank()) { "Expected a valid native library path!" }
+                    LlamaEngine(app, nativeLibDir).also { instance = it }
+                }
             }
 
         private fun prefs(context: Context): SharedPreferences =
@@ -132,6 +144,61 @@ class LlamaEngine private constructor(
 
         fun setEnableThinkingPref(context: Context, enable: Boolean) {
             prefs(context).edit().putBoolean(KEY_ENABLE_THINKING, enable).apply()
+        }
+
+        fun getLocalGgufUri(context: Context): String? =
+            prefs(context).getString(KEY_LOCAL_GGUF_URI, null)?.takeIf { it.isNotBlank() }
+
+        fun getLocalGgufName(context: Context): String? =
+            prefs(context).getString(KEY_LOCAL_GGUF_NAME, null)?.takeIf { it.isNotBlank() }
+
+        fun prefersLocalGguf(context: Context): Boolean =
+            prefs(context).getBoolean(KEY_PREFER_LOCAL_GGUF, false)
+
+        fun setLocalGguf(context: Context, uri: String?, displayName: String?) {
+            val ed = prefs(context).edit()
+            if (uri.isNullOrBlank()) {
+                ed.remove(KEY_LOCAL_GGUF_URI).remove(KEY_LOCAL_GGUF_NAME)
+                    .remove(KEY_PREFER_LOCAL_GGUF)
+                if (BuildConfig.RUNTIME_LAB) {
+                    context.getSharedPreferences(MainActivity.LAB_PREFS, Context.MODE_PRIVATE)
+                        .edit().remove(MainActivity.LAB_URI).apply()
+                }
+            } else {
+                ed.putString(KEY_LOCAL_GGUF_URI, uri)
+                    .putString(KEY_LOCAL_GGUF_NAME, displayName ?: "local.gguf")
+                    .putBoolean(KEY_PREFER_LOCAL_GGUF, true)
+            }
+            ed.apply()
+        }
+
+        fun deviceTotalRamBytes(context: Context): Long? = runCatching {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val mi = android.app.ActivityManager.MemoryInfo()
+            am?.getMemoryInfo(mi)
+            mi.totalMem.takeIf { it > 0L }
+        }.getOrNull()
+
+        /**
+         * Fast (<50 ms) read-only GGUF header inspection over a SAF URI without copying bytes or
+         * unloading any currently loaded model.
+         */
+        fun inspectSafGguf(context: Context, uri: android.net.Uri, displayName: String? = null): GgufInspectionResult {
+            return try {
+                val pfd = context.contentResolver.openFileDescriptor(uri, "r")
+                    ?: return GgufInspectionResult(
+                        compatibility = GgufCompatibility.INCOMPATIBLE_FORMAT,
+                        displayName = displayName,
+                        failureReason = "Unable to open selected document descriptor in read-only mode",
+                    )
+                pfd.use { GgufHeaderInspector.inspect(it, displayName) }
+            } catch (e: Exception) {
+                GgufInspectionResult(
+                    compatibility = GgufCompatibility.INCOMPATIBLE_FORMAT,
+                    displayName = displayName,
+                    failureReason = e.message ?: "Failed to inspect selected GGUF (${e.javaClass.simpleName})",
+                )
+            }
         }
 
         fun modelDir(context: Context): String =
@@ -985,21 +1052,72 @@ class LlamaEngine private constructor(
     @Volatile
     private var _mmprojLoaded = false
 
-    @ExperimentalCoroutinesApi
-    private val llamaDispatcher = Dispatchers.IO.limitedParallelism(1)
-    private val llamaScope = CoroutineScope(llamaDispatcher + SupervisorJob())
+    private val llamaScope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    // Only accessed while operation is locked. JNI owns process-global state.
+    private var llamaDispatcher: ExecutorCoroutineDispatcher? = null
 
     private val _state = MutableStateFlow<LlamaState>(LlamaState.Uninitialized)
     val state: StateFlow<LlamaState> = _state.asStateFlow()
 
+    private val operation = Mutex()
+    private val requestIds = AtomicLong()
+    private val requestMonitor = Any()
+    private val _activeRequest = MutableStateFlow<ActiveRequest?>(null)
+    val activeRequest = _activeRequest.asStateFlow()
+    private val _lastOutcome = MutableStateFlow<RequestOutcome?>(null)
+    val lastOutcome = _lastOutcome.asStateFlow()
+    private val _sessionVersion = MutableStateFlow(0L)
+    val sessionVersion = _sessionVersion.asStateFlow()
+    private val _loadedModel = MutableStateFlow<LoadedModelSnapshot?>(null)
+    val loadedModel = _loadedModel.asStateFlow()
+    private val _effectiveConfig = MutableStateFlow<EffectiveRuntimeConfig?>(null)
+    val effectiveConfig = _effectiveConfig.asStateFlow()
+    private val _lastInspection = MutableStateFlow<GgufInspectionResult?>(null)
+    val lastInspection = _lastInspection.asStateFlow()
     @Volatile
-    private var _cancelGeneration = false
+    var loadedCpuVariant: String = "baseline"
+        private set
+    private var backendReady = false
+
+    private fun engineDispatcherLocked(): ExecutorCoroutineDispatcher {
+        return llamaDispatcher ?: Executors.newSingleThreadExecutor { task ->
+            Thread(task, "llama-engine")
+        }.asCoroutineDispatcher().also { llamaDispatcher = it }
+    }
+
+    private suspend fun <T> withEngine(block: suspend () -> T): T =
+        operation.withLock { withContext(engineDispatcherLocked()) { block() } }
+
+    private fun invalidateSession() {
+        _sessionVersion.value += 1
+    }
+
+    private fun updateEffectiveConfigLocked() {
+        if (!backendReady) return
+        val parsed = EffectiveRuntimeConfig.parse(getEffectiveConfigNative())
+        _effectiveConfig.value = parsed
+        _loadedModel.value?.let { snap ->
+            _loadedModel.value = snap.copy(effectiveConfig = parsed)
+        }
+    }
 
     @Volatile
     private var _readyForSystemPrompt = false
 
-    private external fun init(nativeLibDir: String)
-    private external fun load(modelPath: String, moeSlotBank: Int, noExtraBufts: Boolean): Int
+    private external fun init(nativeLibDir: String): Int
+    private external fun configureLabLoadNative(
+        directIo: Boolean,
+        kvFlashProfile: Int,
+        prewarm: Boolean,
+        ompBlocktimeMs: Int,
+    )
+    private external fun load(
+        modelPath: String,
+        moeSlotBank: Int,
+        moeExpertPredictor: Boolean,
+        noExtraBufts: Boolean,
+        descriptor: Int,
+    ): Int
     // image_max_slice_nums: 1..9 (or -1 for model default).  See JNI for
     // the semantics; the upper layer should pass MIN_IMAGE_SLICE..MAX_IMAGE_SLICE.
     private external fun loadMmproj(mmprojPath: String, imageMaxSliceNums: Int): Int
@@ -1016,53 +1134,150 @@ class LlamaEngine private constructor(
     private external fun setEnableThinkingNative(enable: Boolean)
     // 0 if no mmproj is loaded.  46 / 460 / 461 = MiniCPM-V-4.6 family.
     // Used by [isVideoUnderstandingSupported] to gate the video path.
-    private external fun getMinicpmvVersionNative(): Int
     private external fun setInferenceProfileNative(
-        nCtx: Int, temperature: Float, topK: Int, topP: Float, nUbatch: Int
+        nCtx: Int,
+        temperature: Float,
+        topK: Int,
+        topP: Float,
+        minP: Float,
+        repeatPenalty: Float,
+        seed: Int,
+        nThreads: Int,
+        nThreadsBatch: Int,
+        cpuAffinityMode: Int,
+        nUbatch: Int,
+        prefetchDepth: Int,
     )
+    private external fun applyLiveInferenceParamsNative(
+        temperature: Float,
+        topK: Int,
+        topP: Float,
+        minP: Float,
+        repeatPenalty: Float,
+        seed: Int,
+        nThreads: Int,
+        nThreadsBatch: Int,
+        cpuAffinityMode: Int,
+        prefetchDepth: Int,
+    ): Int
+    private external fun getEffectiveConfigNative(): String
     private external fun prepare(): Int
     private external fun clearKvNative()
     private external fun systemInfo(): String
     private external fun processSystemPrompt(systemPrompt: String): Int
-    private external fun processUserPrompt(userPrompt: String, predictLength: Int): Int
-    private external fun generateNextToken(): String?
+    private external fun processUserPrompt(userPrompt: String): Int
+    private external fun generateNextToken(tokenLimit: Int): String?
     private external fun prefillImage(imageData: ByteArray, imageSize: Int): Int
-    private external fun fullReset()
-    private external fun nativeCancelGeneration()
+    private external fun fullReset(): Int
+    private external fun nativeSetAbort(requested: Boolean)
+    private external fun nativeTurnStats(): IntArray
+    private external fun nativePerfMetrics(): DoubleArray
+    private external fun nativeDrain()
     private external fun unload()
-    private external fun shutdown()
+    private external fun armLabFaultNative(code: Int)
+    private external fun labResourceFlagsNative(): Int
+
+    internal suspend fun labResourceFlags(): Int = withEngine {
+        check(BuildConfig.RUNTIME_LAB && backendReady)
+        labResourceFlagsNative()
+    }
+
+    internal suspend fun armLabFault(code: Int) = withEngine {
+        check(BuildConfig.RUNTIME_LAB) { "Fault injection is available only in the lab APK." }
+        check(code == 1 || code == 2) { "Unknown lab fault." }
+        check(state.value is LlamaState.ModelReady || state.value is LlamaState.Initialized ||
+              state.value is LlamaState.Error) { "Wait for an idle runtime." }
+        armLabFaultNative(code)
+    }
 
     init {
-        llamaScope.launch {
-            try {
-                check(_state.value is LlamaState.Uninitialized) {
-                    "Cannot load native library in ${_state.value.javaClass.simpleName}!"
-                }
-                _state.value = LlamaState.Initializing
-                Log.i(TAG, "Loading native library...")
-                Log.i(TAG, CpuFeatures.summary())
+        llamaScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            withEngine { initializeBackend() }
+        }
+    }
 
-                val variant = CpuFeatures.bestGgmlCpuVariant()
-                if (variant != null) {
-                    try {
-                        Log.i(TAG, "Pre-loading optimised ggml-cpu ($variant)")
-                        System.loadLibrary("ggml-cpu-$variant")
-                        Log.i(TAG, "Optimised ggml-cpu ($variant) loaded successfully")
-                    } catch (e: UnsatisfiedLinkError) {
-                        Log.w(TAG, "Optimised ggml-cpu-$variant not available, using baseline", e)
-                    }
-                }
+    private fun initializeBackend() {
+        try {
+            check(_state.value is LlamaState.Uninitialized) {
+                "Cannot load native library in ${_state.value.javaClass.simpleName}!"
+            }
+            _state.value = LlamaState.Initializing
+            Log.i(TAG, "Loading native library...")
+            Log.i(TAG, CpuFeatures.summary())
 
-                System.loadLibrary("minicpm_v_demo")
-                init(nativeLibDir)
-                _state.value = LlamaState.Initialized
-                Log.i(TAG, "Native library loaded! System info: \n${systemInfo()}")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to load native library", e)
-                _state.value = LlamaState.Error(e)
-                throw e
+            val forceBaseline = BuildConfig.RUNTIME_LAB &&
+                context.getSharedPreferences(MainActivity.LAB_PREFS, Context.MODE_PRIVATE)
+                    .getBoolean(MainActivity.LAB_FORCE_BASELINE_CPU, false)
+            val variants = if (forceBaseline) emptyList() else CpuFeatures.ggmlCpuVariants()
+            for (variant in variants) {
+                try {
+                    Log.i(TAG, "Pre-loading optimised ggml-cpu ($variant)")
+                    System.loadLibrary("ggml-cpu-$variant")
+                    loadedCpuVariant = variant
+                    Log.i(TAG, "Optimised ggml-cpu ($variant) loaded successfully")
+                    break
+                } catch (e: UnsatisfiedLinkError) {
+                    Log.w(TAG, "Optimised ggml-cpu-$variant not available", e)
+                }
+            }
+            if (forceBaseline) Log.i(TAG, "Lab A/B override active: forcing baseline ggml-cpu")
+
+            System.loadLibrary("minicpm_v_demo")
+            check(init(nativeLibDir) == 0) { "Unable to register the native backend" }
+            backendReady = true
+            updateEffectiveConfigLocked()
+            _state.value = LlamaState.Initialized
+            Log.i(TAG, "Native library loaded! System info: \n${systemInfo()}")
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to initialize the runtime: ${e.javaClass.simpleName}")
+            _state.value = LlamaState.Error(RuntimeError(RuntimeErrorCode.BACKEND_UNAVAILABLE))
+        } catch (e: LinkageError) {
+            Log.e(TAG, "Failed to link the native runtime: ${e.javaClass.simpleName}")
+            _state.value = LlamaState.Error(RuntimeError(RuntimeErrorCode.BACKEND_UNAVAILABLE))
+        }
+    }
+
+    suspend fun applyRuntimeConfigLive(
+        config: RuntimeConfig,
+        profile: RuntimePerformanceProfile? = null,
+    ): Boolean = withEngine {
+        require(profile == null || BuildConfig.RUNTIME_LAB)
+        val clean = config.sanitized()
+        if (profile == null) RuntimeConfig.save(context, clean)
+        if (!backendReady) return@withEngine false
+        val loaded = _loadedModel.value
+        if (profile != null && loaded != null) {
+            val effective = EffectiveRuntimeConfig.parse(getEffectiveConfigNative())
+            // A successful load can reduce microbatch or align context; compare the committed request.
+            if (!effective.loaded || clean.structureFor(loaded.slotBankSupported) != loaded.requestedStructure) {
+                return@withEngine false
             }
         }
+        val rc = applyLiveInferenceParamsNative(
+            temperature = clean.temperature,
+            topK = clean.topK,
+            topP = clean.topP,
+            minP = clean.minP,
+            repeatPenalty = clean.repeatPenalty,
+            seed = clean.seed,
+            nThreads = clean.nThreads,
+            nThreadsBatch = clean.nThreadsBatch,
+            cpuAffinityMode = clean.cpuAffinityMode.nativeCode,
+            prefetchDepth = clean.lookaheadPrefetchDepth,
+        )
+        if (rc == 0 && profile != null) RuntimeConfig.save(context, clean, profile)
+        updateEffectiveConfigLocked()
+        rc == 0
+    }
+
+    suspend fun refreshEffectiveConfig(): EffectiveRuntimeConfig? = withEngine {
+        if (!backendReady) return@withEngine null
+        updateEffectiveConfigLocked()
+        _effectiveConfig.value
+    }
+
+    fun recordInspection(result: GgufInspectionResult) {
+        _lastInspection.value = result
     }
 
     suspend fun loadModel(
@@ -1071,81 +1286,178 @@ class LlamaEngine private constructor(
         imageMaxSliceNums: Int? = null,
         nCtx: Int = 0,
         temperature: Float = -1f,
-        topK: Int = 0,
-        topP: Float = 1f,
+        topK: Int = -1,
+        topP: Float = -1f,
+        minP: Float = -1f,
+        repeatPenalty: Float = -1f,
+        seed: Int = Int.MIN_VALUE,
+        nThreads: Int = 0,
+        nThreadsBatch: Int = 0,
+        cpuAffinityMode: CpuAffinityMode? = null,
         nUbatch: Int = 0,
-        moeSlotBank: Int = 0,
-        noExtraBufts: Boolean = false,
+        moeSlotBank: Int = -1,
+        moeExpertPredictor: Boolean? = null,
+        prefetchDepth: Int = -1,
+        noExtraBufts: Boolean? = null,
+        laboratoryDescriptor: Int = -1,
+        displayNameOverride: String? = null,
+        ggufInspection: GgufInspectionResult? = null,
+        labOptions: LabLoadOptions? = null,
+        profileSelection: RuntimeProfileSelection? = null,
+        rememberDescriptorUri: String? = null,
     ) =
-        withContext(llamaDispatcher) {
-            check(_state.value is LlamaState.Initialized) {
-                "Cannot load model in ${_state.value.javaClass.simpleName}!"
+        withEngine {
+            if (!backendReady) throw RuntimeError(RuntimeErrorCode.BACKEND_UNAVAILABLE)
+            val cfg = profileSelection?.config?.sanitized() ?: RuntimeConfig.load(context)
+            val isDescriptor = laboratoryDescriptor >= 0
+            require((labOptions == null && profileSelection == null && rememberDescriptorUri == null) || BuildConfig.RUNTIME_LAB)
+            require(rememberDescriptorUri == null || isDescriptor)
+            require(!isDescriptor || (moeSlotBank <= 0 && moeExpertPredictor != true && labOptions?.directIo != true)) {
+                "Slot streaming and direct I/O require an app-private model path."
             }
-            try {
-                Log.i(TAG, "Checking access to model file... \n$pathToModel")
-                File(pathToModel).let {
-                    require(it.exists()) { "File not found: $pathToModel" }
-                    require(it.isFile) { "Not a valid file: $pathToModel" }
-                    require(it.canRead()) { "Cannot read file: $pathToModel" }
-                }
 
-                Log.i(TAG, "Loading model... \n$pathToModel")
-                _readyForSystemPrompt = false
-                _mmprojLoaded = false
-                _state.value = LlamaState.LoadingModel
-                load(pathToModel, moeSlotBank, noExtraBufts).let {
+            // Pre-JNI GGUF header verification: reject incompatible files BEFORE touching
+            // or unloading any currently loaded model.
+            val resolvedInspection = ggufInspection ?: if (!isDescriptor && pathToModel.isNotBlank()) {
+                GgufHeaderInspector.inspect(File(pathToModel))
+            } else {
+                null
+            }
+            if (resolvedInspection != null) {
+                _lastInspection.value = resolvedInspection
+                if (!resolvedInspection.isCompatible) {
+                    Log.w("GgufInspector", "Rejected incompatible GGUF before JNI: ${resolvedInspection.rejectionDialogMessage()}")
+                    throw IncompatibleGgufException(resolvedInspection)
+                }
+            }
+
+            val totalRamBytes = deviceTotalRamBytes(context)
+            val effectiveNoExtraBufts = resolvedInspection?.hasLesLayout == true ||
+                (noExtraBufts ?: resolvedInspection?.recommendedNoExtraBuftsForMemory(totalRamBytes) ?: false)
+            val extraBuftsReason = if (resolvedInspection?.hasLesLayout == true) {
+                "mandatory for the LCO tensor layout"
+            } else if (noExtraBufts != null) {
+                "explicit override (noExtraBufts=$noExtraBufts)"
+            } else {
+                resolvedInspection?.extraBuftsDecisionReason(totalRamBytes) ?: "default (no header inspection)"
+            }
+            val effectiveNCtx = if (nCtx > 0) nCtx else cfg.nCtx
+            val effectiveTemp = if (temperature >= 0f) temperature else cfg.temperature
+            val effectiveTopK = if (topK >= 0) topK else cfg.topK
+            val effectiveTopP = if (topP > 0f) topP else cfg.topP
+            val effectiveMinP = if (minP >= 0f) minP else cfg.minP
+            val effectiveRepeat = if (repeatPenalty >= 1f) repeatPenalty else cfg.repeatPenalty
+            val effectiveSeed = if (seed != Int.MIN_VALUE) seed else cfg.seed
+            val effectiveThreads = if (nThreads > 0) nThreads else cfg.nThreads
+            val effectiveThreadsBatch = if (nThreadsBatch > 0) nThreadsBatch else cfg.nThreadsBatch
+            val effectiveAffinity = cpuAffinityMode ?: cfg.cpuAffinityMode
+            val effectiveUbatch = if (nUbatch > 0) nUbatch else cfg.nUbatch
+            val isLesFile = resolvedInspection?.hasLesLayout ?: effectiveNoExtraBufts
+            val effectiveSlotBank = when {
+                isDescriptor || !isLesFile -> 0
+                moeSlotBank >= 0 -> moeSlotBank
+                else -> cfg.effectiveSlotBankFor(false)
+            }
+            val effectivePredictor = when {
+                effectiveSlotBank <= 0 -> false
+                moeExpertPredictor != null -> moeExpertPredictor
+                else -> cfg.effectivePredictorFor(false)
+            }
+            val effectivePrefetch = if (prefetchDepth >= 0) prefetchDepth else cfg.lookaheadPrefetchDepth
+
+            _state.value = LlamaState.LoadingModel
+            _loadedModel.value = null
+            _effectiveConfig.value = null
+            _readyForSystemPrompt = false
+            _mmprojLoaded = false
+            invalidateSession()
+            try {
+                // Release the previous model before loading another multi-GB artifact.
+                unload()
+                if (!isDescriptor) {
+                    require(File(pathToModel).let { it.isFile && it.canRead() })
+                }
+                if (BuildConfig.RUNTIME_LAB) {
+                    val options = labOptions ?: LabLoadOptions()
+                    configureLabLoadNative(
+                        options.directIo, options.kvFlashProfile, options.prewarm, options.ompBlocktimeMs
+                    )
+                }
+                Log.i(
+                    TAG,
+                    "Loading selected model (descriptor=$isDescriptor, slotBank=$effectiveSlotBank, " +
+                        "predictor=$effectivePredictor, noExtraBufts=$effectiveNoExtraBufts [$extraBuftsReason], " +
+                        "threads=$effectiveThreads/$effectiveThreadsBatch, affinity=${effectiveAffinity.name}, cpu=$loadedCpuVariant)"
+                )
+                load(pathToModel, effectiveSlotBank, effectivePredictor, effectiveNoExtraBufts, laboratoryDescriptor).let {
                     if (it != 0) throw RuntimeException("Failed to load model (code: $it)")
                 }
 
-                if (pathToMmproj != null) {
-                    Log.i(TAG, "Checking access to mmproj file... \n$pathToMmproj")
-                    File(pathToMmproj).let {
-                        require(it.exists()) { "mmproj file not found: $pathToMmproj" }
-                        require(it.isFile) { "Not a valid mmproj file: $pathToMmproj" }
-                        require(it.canRead()) { "Cannot read mmproj file: $pathToMmproj" }
-                    }
-
+                val visionVersion = if (pathToMmproj != null) {
+                    require(File(pathToMmproj).let { it.isFile && it.canRead() })
                     val sliceCap = imageMaxSliceNums ?: getImageMaxSliceNums(context)
-                    Log.i(TAG, "Loading mmproj (image_max_slice_nums=$sliceCap)... \n$pathToMmproj")
-                    loadMmproj(pathToMmproj, sliceCap).let {
-                        if (it != 0) {
-                            Log.w(TAG, "Failed to load mmproj (code: $it), continuing without vision support")
-                        } else {
-                            _mmprojLoaded = true
-                            // Upstream master mtmd dropped mtmd_get_minicpmv_version, so the
-                            // native side can no longer auto-detect which MiniCPM-V family
-                            // an mmproj belongs to.  Push the version down from Kotlin based
-                            // on the selected ModelInfo id; native uses this to (a) flip
-                            // n_ctx to V46_CONTEXT_SIZE on prepare() and (b) pick the right
-                            // assistant-turn prefix.  Mirrors iOS opt-r1, which routes the
-                            // same hint through the MBMtmd bridge / MTMDParams.
-                            val mv = inferMinicpmvVersion(getSelectedModel(context))
-                            setMinicpmvVersionNative(mv)
-                            Log.i(TAG, "mmproj loaded successfully! minicpmv_version=$mv")
-                        }
-                    }
+                    check(loadMmproj(pathToMmproj, sliceCap) == 0) { "Projector load failed" }
+                    inferMinicpmvVersion(getSelectedModel(context))
+                } else {
+                    0
                 }
-
-                if (!_mmprojLoaded) {
-                    setMinicpmvVersionNative(0)
-                }
-                val temp = if (temperature >= 0f) temperature else 0.7f
-                setInferenceProfileNative(nCtx, temp, topK, topP, nUbatch)
+                setMinicpmvVersionNative(visionVersion)
+                setInferenceProfileNative(
+                    nCtx = effectiveNCtx,
+                    temperature = effectiveTemp,
+                    topK = effectiveTopK,
+                    topP = effectiveTopP,
+                    minP = effectiveMinP,
+                    repeatPenalty = effectiveRepeat,
+                    seed = effectiveSeed,
+                    nThreads = effectiveThreads,
+                    nThreadsBatch = effectiveThreadsBatch,
+                    cpuAffinityMode = effectiveAffinity.nativeCode,
+                    nUbatch = effectiveUbatch,
+                    prefetchDepth = effectivePrefetch,
+                )
                 prepare().let {
                     if (it != 0) throw RuntimeException("Failed to prepare resources (code: $it)")
                 }
-                Log.i(TAG, "Model loaded!")
-                _readyForSystemPrompt = true
-                _cancelGeneration = false
                 setEnableThinkingNative(getEnableThinking(context))
+                _readyForSystemPrompt = true
+                _mmprojLoaded = pathToMmproj != null
+                _visionVersion = visionVersion
+                val effective = EffectiveRuntimeConfig.parse(getEffectiveConfigNative())
+                _effectiveConfig.value = effective
+                val label = displayNameOverride?.takeIf { it.isNotBlank() }
+                    ?: if (isDescriptor) (getLocalGgufName(context) ?: "Local GGUF")
+                    else getSelectedModel(context).displayName
+                if (profileSelection != null) RuntimeConfig.save(context, cfg, profileSelection.profile)
+                if (rememberDescriptorUri != null) setLocalGguf(context, rememberDescriptorUri, label)
+                _loadedModel.value = LoadedModelSnapshot(
+                    requestedStructure = RuntimeModelStructure(
+                        effectiveNCtx, effectiveUbatch, effectiveSlotBank, effectivePredictor,
+                    ),
+                    slotBankSupported = !isDescriptor && isLesFile,
+                    descriptorBacked = isDescriptor,
+                    visionAvailable = _mmprojLoaded,
+                    displayName = label,
+                    effectiveConfig = effective,
+                    ggufInspection = resolvedInspection,
+                )
                 _state.value = LlamaState.ModelReady
             } catch (e: Exception) {
-                Log.e(TAG, (e.message ?: "Error loading model") + "\n" + pathToModel, e)
-                _state.value = LlamaState.Error(e)
-                throw e
+                unload()
+                _readyForSystemPrompt = false
+                _mmprojLoaded = false
+                _visionVersion = 0
+                updateEffectiveConfigLocked()
+                Log.e(TAG, "Model transaction failed: ${e.javaClass.simpleName}")
+                val error = RuntimeError(RuntimeErrorCode.MODEL_LOAD_FAILED)
+                _state.value = LlamaState.Error(error)
+                if (e is CancellationException) throw e
+                throw error
             }
         }
 
+    @Volatile
+    private var _visionVersion = 0
     val isVisionSupported: Boolean get() = _mmprojLoaded
 
     // Live update of the per-image slice cap.  Persists the new value to
@@ -1154,7 +1466,7 @@ class LlamaEngine private constructor(
     // clip context so the *next* image picked uses the new cap without
     // needing a model reload.  Cheap (no allocation, no warmup) - safe to
     // wire to a continuous slider.
-    suspend fun setImageMaxSliceNums(n: Int) = withContext(llamaDispatcher) {
+    suspend fun setImageMaxSliceNums(n: Int) = withEngine {
         val clamped = n.coerceIn(MIN_IMAGE_SLICE, MAX_IMAGE_SLICE)
         setImageMaxSliceNumsPref(context, clamped)
         if (_mmprojLoaded) {
@@ -1167,12 +1479,15 @@ class LlamaEngine private constructor(
 
     fun setEnableThinking(enable: Boolean) {
         setEnableThinkingPref(context, enable)
-        setEnableThinkingNative(enable)
-        Log.i(TAG, "enable_thinking=$enable")
+        llamaScope.launch {
+            withEngine {
+                if (backendReady) setEnableThinkingNative(getEnableThinking(context))
+            }
+        }
     }
 
     suspend fun setSystemPrompt(prompt: String) =
-        withContext(llamaDispatcher) {
+        withEngine {
             require(prompt.isNotBlank()) { "Cannot process empty system prompt!" }
             check(_readyForSystemPrompt) { "System prompt must be set RIGHT AFTER model loaded!" }
             check(_state.value is LlamaState.ModelReady) {
@@ -1184,10 +1499,10 @@ class LlamaEngine private constructor(
             _state.value = LlamaState.ProcessingSystemPrompt
             processSystemPrompt(prompt).let { result ->
                 if (result != 0) {
-                    RuntimeException("Failed to process system prompt: $result").also {
-                        _state.value = LlamaState.Error(it)
-                        throw it
-                    }
+                    val error = RuntimeError(RuntimeErrorCode.PREFILL_FAILED)
+                    invalidateSession()
+                    _state.value = LlamaState.Error(error)
+                    throw error
                 }
             }
             Log.i(TAG, "System prompt processed! Awaiting user prompt...")
@@ -1195,7 +1510,7 @@ class LlamaEngine private constructor(
         }
 
     suspend fun prefillImage(imageData: ByteArray) =
-        withContext(llamaDispatcher) {
+        withEngine {
             check(_mmprojLoaded) { "Vision model not loaded!" }
             check(_state.value is LlamaState.ModelReady) {
                 "Cannot prefill image in ${_state.value.javaClass.simpleName}!"
@@ -1205,8 +1520,10 @@ class LlamaEngine private constructor(
             _state.value = LlamaState.PrefillingImage
             val result = prefillImage(imageData, imageData.size)
             if (result != 0) {
-                _state.value = LlamaState.ModelReady
-                throw RuntimeException("Failed to prefill image (code: $result)")
+                val error = RuntimeError(RuntimeErrorCode.PREFILL_FAILED)
+                invalidateSession()
+                _state.value = LlamaState.Error(error)
+                throw error
             }
             Log.i(TAG, "Image prefilled!")
             _state.value = LlamaState.ModelReady
@@ -1222,11 +1539,7 @@ class LlamaEngine private constructor(
      * mtmd_get_minicpmv_version() back through getMinicpmvVersionNative.
      */
     val isVideoUnderstandingSupported: Boolean
-        get() {
-            if (!_mmprojLoaded) return false
-            val v = try { getMinicpmvVersionNative() } catch (_: Throwable) { 0 }
-            return v == 46 || v == 460 || v == 461
-        }
+        get() = _mmprojLoaded && (_visionVersion == 46 || _visionVersion == 460 || _visionVersion == 461)
 
     /**
      * Prefills a sequence of video frames into the model.  Iterates over
@@ -1253,11 +1566,11 @@ class LlamaEngine private constructor(
     suspend fun prefillVideoFrames(
         frames: List<ByteArray>,
         onProgress: suspend (current: Int, total: Int) -> Unit = { _, _ -> }
-    ) = withContext(llamaDispatcher) {
+    ) = withEngine {
         check(_mmprojLoaded) { "Vision model not loaded!" }
         check(isVideoUnderstandingSupported) {
             "Video understanding only supported on MiniCPM-V-4.6 (current version=" +
-                "${getMinicpmvVersionNative()})"
+                "$_visionVersion)"
         }
         check(_state.value is LlamaState.ModelReady) {
             "Cannot prefill video in ${_state.value.javaClass.simpleName}!"
@@ -1284,137 +1597,253 @@ class LlamaEngine private constructor(
                 onProgress(idx + 1, frames.size)
             }
             Log.i(TAG, "Video frames prefilled successfully")
+            _state.value = LlamaState.ModelReady
+        } catch (e: Exception) {
+            val error = RuntimeError(RuntimeErrorCode.PREFILL_FAILED)
+            invalidateSession()
+            _state.value = LlamaState.Error(error)
+            if (e is CancellationException) throw e
+            throw error
         } finally {
             if (needSliceOverride) {
                 Log.i(TAG, "Restoring image_max_slice_nums=$savedSliceCap after video")
                 setImageMaxSliceNumsNative(savedSliceCap)
             }
-            _state.value = LlamaState.ModelReady
         }
     }
 
-    /** Drop KV and chat history without rebuilding the context. OCR calls this between crops. */
-    suspend fun clearKv() = withContext(llamaDispatcher) {
+    /** Drop KV and chat history without allocating a second context. */
+    suspend fun clearKv() = withEngine {
+        if (_state.value !is LlamaState.ModelReady) throw RuntimeError(RuntimeErrorCode.MODEL_NOT_READY)
         clearKvNative()
+        _readyForSystemPrompt = true
+        invalidateSession()
+        updateEffectiveConfigLocked()
     }
 
-    suspend fun clearContext() =
-        withContext(llamaDispatcher) {
-            check(_state.value is LlamaState.ModelReady) {
-                "Cannot clear context in ${_state.value.javaClass.simpleName}"
-            }
-            fullReset()
-            _readyForSystemPrompt = true
-            Log.i(TAG, "Context fully reset - context recreated, ready for new conversation")
+    suspend fun clearContext() = withEngine {
+        if (_state.value !is LlamaState.ModelReady) throw RuntimeError(RuntimeErrorCode.MODEL_NOT_READY)
+        val result = fullReset()
+        invalidateSession()
+        if (result != 0) {
+            val error = RuntimeError(RuntimeErrorCode.CONTEXT_RESET_FAILED)
+            _state.value = LlamaState.Error(error)
+            updateEffectiveConfigLocked()
+            throw error
+        }
+        _readyForSystemPrompt = true
+        updateEffectiveConfigLocked()
+    }
+
+    fun generate(message: String, predictLength: Int = DEFAULT_PREDICT_LENGTH): Flow<GenerationEvent> = channelFlow {
+        val requestId = requestIds.incrementAndGet()
+        val observedState = _state.value
+        val rejection = when {
+            message.isBlank() || predictLength <= 0 -> RuntimeErrorCode.INVALID_REQUEST
+            observedState is LlamaState.Error -> RuntimeErrorCode.MODEL_NOT_READY
+            !operation.tryLock() -> RuntimeErrorCode.RUNTIME_BUSY
+            else -> null
+        }
+        if (rejection != null) {
+            send(GenerationEvent.Terminal(RequestOutcome(requestId, FinishReason.Rejected, rejection)))
+            return@channelFlow
         }
 
-    fun sendUserPrompt(
-        message: String,
-        predictLength: Int = DEFAULT_PREDICT_LENGTH
-    ): Flow<String> = flow {
-        require(message.isNotEmpty()) { "User prompt must not be empty!" }
-        check(_state.value is LlamaState.ModelReady) {
-            "User prompt discarded due to: ${_state.value.javaClass.simpleName}"
-        }
-
-        try {
-            _cancelGeneration = false
-            Log.i(TAG, "Sending user prompt...")
-            _readyForSystemPrompt = false
-            _state.value = LlamaState.ProcessingUserPrompt
-
-            processUserPrompt(message, predictLength).let { result ->
-                if (result != 0) {
-                    Log.e(TAG, "Failed to process user prompt: $result")
-                    return@flow
+        val outcome = try {
+            withContext(engineDispatcherLocked()) {
+                if (_state.value !is LlamaState.ModelReady) {
+                    RequestOutcome(requestId, FinishReason.Rejected, RuntimeErrorCode.MODEL_NOT_READY)
+                } else {
+                    beginRequest(requestId)
+                    val result = try {
+                        executeTurn(requestId, message, predictLength) { send(GenerationEvent.Text(it)) }
+                    } catch (e: CancellationException) {
+                        settleRequest(RequestOutcome(requestId, FinishReason.Cancelled))
+                        throw e
+                    } catch (e: Exception) {
+                        val code = if (_activeRequest.value?.phase == RequestPhase.Prefill) {
+                            RuntimeErrorCode.PREFILL_FAILED
+                        } else {
+                            RuntimeErrorCode.DECODE_FAILED
+                        }
+                        RequestOutcome(requestId, FinishReason.Failed, code)
+                    }
+                    settleRequest(result)
                 }
             }
-
-            Log.i(TAG, "User prompt processed. Generating assistant prompt...")
-            _state.value = LlamaState.Generating
-            while (!_cancelGeneration) {
-                generateNextToken()?.let { utf8token ->
-                    if (utf8token.isNotEmpty()) emit(utf8token)
-                } ?: break
-            }
-            if (_cancelGeneration) {
-                Log.i(TAG, "Assistant generation aborted per requested.")
-            } else {
-                Log.i(TAG, "Assistant generation complete. Awaiting user prompt...")
-            }
-            _state.value = LlamaState.ModelReady
-        } catch (e: CancellationException) {
-            Log.i(TAG, "Assistant generation's flow collection cancelled.")
-            _state.value = LlamaState.ModelReady
-            throw e
-        } catch (e: Exception) {
-            Log.e(TAG, "Error during generation!", e)
-            _state.value = LlamaState.Error(e)
-            throw e
+        } finally {
+            operation.unlock()
         }
-    }.flowOn(llamaDispatcher)
-
-    fun cancelGeneration() {
-        _cancelGeneration = true
-        llamaScope.launch {
-            nativeCancelGeneration()
-        }
+        send(GenerationEvent.Terminal(outcome))
     }
 
-    suspend fun unloadModel() = withContext(llamaDispatcher) {
-        if (_state.value is LlamaState.ModelReady) {
-            Log.i(TAG, "Unloading model...")
-            _readyForSystemPrompt = false
-            _mmprojLoaded = false
-            _state.value = LlamaState.UnloadingModel
-            unload()
-            _state.value = LlamaState.Initialized
-            Log.i(TAG, "Model unloaded")
+    private fun beginRequest(id: Long) {
+        synchronized(requestMonitor) {
+            nativeSetAbort(false)
+            _activeRequest.value = ActiveRequest(id, RequestPhase.Prefill)
         }
-    }
-
-    fun resetToInitialized() {
-        _mmprojLoaded = false
         _readyForSystemPrompt = false
-        _cancelGeneration = false
+        _state.value = LlamaState.ProcessingUserPrompt
+    }
+
+    private suspend fun executeTurn(
+        id: Long,
+        message: String,
+        predictLength: Int,
+        onText: suspend (String) -> Unit,
+    ): RequestOutcome {
+        val tStartNs = System.nanoTime()
+        val prefill = processUserPrompt(message)
+        val tPrefillEndNs = System.nanoTime()
+        currentCoroutineContext().ensureActive()
+        if (prefill != 0) {
+            val code = if (prefill == 3) RuntimeErrorCode.CONTEXT_LENGTH_EXCEEDED
+            else RuntimeErrorCode.PREFILL_FAILED
+            val totalMs = (tPrefillEndNs - tStartNs) / 1_000_000L
+            return RequestOutcome(id, FinishReason.Failed, code, totalMs = totalMs)
+        }
+
+        synchronized(requestMonitor) {
+            _activeRequest.value = checkNotNull(_activeRequest.value).copy(phase = RequestPhase.Decode)
+        }
+        _state.value = LlamaState.Generating
+        var tFirstTokenNs: Long? = null
+        while (_activeRequest.value?.cancelling != true) {
+            currentCoroutineContext().ensureActive()
+            val text = generateNextToken(predictLength) ?: break
+            if (text.isNotEmpty()) {
+                if (tFirstTokenNs == null) tFirstTokenNs = System.nanoTime()
+                onText(text)
+            }
+        }
+        val tEndNs = System.nanoTime()
+        val stats = nativeTurnStats()
+        val perf = nativePerfMetrics()
+        val status = stats[0]
+        val promptTokens = stats[1]
+        val completionTokens = stats[2]
+        val totalMs = (tEndNs - tStartNs) / 1_000_000L
+        val ttftMs = tFirstTokenNs?.let { (it - tStartNs) / 1_000_000L }
+        val wallPrefillMs = (tPrefillEndNs - tStartNs) / 1_000_000.0
+        val prefillMs = if (perf.size >= 2 && perf[0] > 0.0 && perf[1] > 0.0) perf[0] else wallPrefillMs
+        val effectivePromptTok = if (perf.size >= 2 && perf[1] > 0.0) perf[1] else promptTokens.toDouble()
+        val prefillTokPerSec = if (effectivePromptTok > 0.0 && prefillMs > 0.0) {
+            effectivePromptTok / (prefillMs / 1000.0)
+        } else null
+        val decodeTokPerSec = if (tFirstTokenNs != null && completionTokens >= 2) {
+            val decodeSec = (tEndNs - tFirstTokenNs) / 1_000_000_000.0
+            if (decodeSec > 0.0) (completionTokens - 1) / decodeSec else null
+        } else null
+
+        return when (status) {
+            1 -> RequestOutcome(
+                id, FinishReason.Completed,
+                ttftMs = ttftMs, totalMs = totalMs,
+                prefillMs = prefillMs, prefillTokPerSec = prefillTokPerSec,
+                decodeTokPerSec = decodeTokPerSec,
+            )
+            2 -> RequestOutcome(
+                id, FinishReason.Length,
+                ttftMs = ttftMs, totalMs = totalMs,
+                prefillMs = prefillMs, prefillTokPerSec = prefillTokPerSec,
+                decodeTokPerSec = decodeTokPerSec,
+            )
+            else -> RequestOutcome(
+                id, FinishReason.Failed, RuntimeErrorCode.DECODE_FAILED,
+                ttftMs = ttftMs, totalMs = totalMs,
+                prefillMs = prefillMs, prefillTokPerSec = prefillTokPerSec,
+                decodeTokPerSec = decodeTokPerSec,
+            )
+        }
+    }
+
+    private fun settleRequest(provisional: RequestOutcome): RequestOutcome {
+        nativeDrain()
+        val stats = nativeTurnStats()
+        val cancelled = synchronized(requestMonitor) {
+            val requested = _activeRequest.value?.cancelling == true
+            nativeSetAbort(false)
+            _activeRequest.value = null
+            requested
+        }
+
+        val reason = if (cancelled && provisional.reason != FinishReason.Completed) FinishReason.Cancelled
+        else provisional.reason
+        val outcome = provisional.copy(
+            reason = reason,
+            error = if (reason == FinishReason.Cancelled) null else provisional.error,
+            promptTokens = stats[1].takeIf { it >= 0 },
+            completionTokens = stats[2],
+            finalPosition = when (reason) {
+                FinishReason.Completed -> stats[3]
+                FinishReason.Length, FinishReason.Cancelled -> 0
+                else -> null
+            },
+            session = if (reason == FinishReason.Completed) SessionDisposition.Committed
+            else SessionDisposition.Invalidated,
+        )
+
+        if (outcome.session == SessionDisposition.Invalidated) invalidateSession()
+        if (reason == FinishReason.Length || reason == FinishReason.Cancelled) {
+            clearKvNative()
+            _readyForSystemPrompt = true
+        }
+        _lastOutcome.value = outcome
+        updateEffectiveConfigLocked()
+        _state.value = outcome.error?.let { LlamaState.Error(RuntimeError(it)) } ?: LlamaState.ModelReady
+        return outcome
+    }
+
+    // OCR uses the token-only adapter and handles typed failures in its caller.
+    fun sendUserPrompt(message: String, predictLength: Int = DEFAULT_PREDICT_LENGTH): Flow<String> = flow {
+        generate(message, predictLength).collect { event ->
+            when (event) {
+                is GenerationEvent.Text -> emit(event.fragment)
+                is GenerationEvent.Terminal -> event.outcome.error?.let { throw RuntimeError(it) }
+            }
+        }
+    }
+
+    fun cancelGeneration(requestId: Long? = null) {
+        synchronized(requestMonitor) {
+            val active = _activeRequest.value ?: return
+            if ((requestId != null && active.id != requestId) || active.cancelling) return
+            nativeSetAbort(true)
+            _activeRequest.value = active.copy(cancelling = true)
+        }
+    }
+
+    suspend fun unloadModel() = withEngine { unloadModelLocked() }
+
+    private fun unloadModelLocked() {
+        if (!backendReady) return
+        if (_state.value is LlamaState.Initialized) {
+            unload()
+            return
+        }
+        _state.value = LlamaState.UnloadingModel
+        _loadedModel.value = null
+        unload()
+        _readyForSystemPrompt = false
+        _mmprojLoaded = false
+        _visionVersion = 0
+        invalidateSession()
+        updateEffectiveConfigLocked()
         _state.value = LlamaState.Initialized
     }
 
-    fun cleanUp() {
-        _cancelGeneration = true
-        runBlocking(llamaDispatcher) {
-            when (val state = _state.value) {
-                is LlamaState.ModelReady -> {
-                    Log.i(TAG, "Unloading model and free resources...")
-                    _readyForSystemPrompt = false
-                    _mmprojLoaded = false
-                    _state.value = LlamaState.UnloadingModel
-                    unload()
-                    _state.value = LlamaState.Initialized
-                    Log.i(TAG, "Model unloaded!")
-                }
-                is LlamaState.Error -> {
-                    Log.i(TAG, "Resetting error states...")
-                    _mmprojLoaded = false
-                    _state.value = LlamaState.Initialized
-                }
-                else -> throw IllegalStateException("Cannot unload model in ${state.javaClass.simpleName}")
-            }
-        }
-    }
-
     fun destroy() {
-        _cancelGeneration = true
-        runBlocking(llamaDispatcher) {
-            _readyForSystemPrompt = false
-            _mmprojLoaded = false
-            when (_state.value) {
-                is LlamaState.Uninitialized -> {}
-                is LlamaState.Initialized -> shutdown()
-                else -> { unload(); shutdown() }
+        cancelGeneration()
+        llamaScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            operation.withLock {
+                val dispatcher = llamaDispatcher ?: return@withLock
+                try {
+                    withContext(dispatcher) { unloadModelLocked() }
+                } finally {
+                    llamaDispatcher = null
+                    dispatcher.close()
+                }
             }
         }
-        llamaScope.cancel()
     }
-
 }

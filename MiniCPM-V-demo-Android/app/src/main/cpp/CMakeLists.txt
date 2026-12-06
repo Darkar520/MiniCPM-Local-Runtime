@@ -75,6 +75,11 @@ target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE
         GGML_OPENMP=$<BOOL:${GGML_OPENMP}>
 )
 
+option(MINICPM_RUNTIME_LAB "Compile laboratory-only fault injection" OFF)
+if(MINICPM_RUNTIME_LAB)
+    target_compile_definitions(${CMAKE_PROJECT_NAME} PRIVATE MINICPM_RUNTIME_LAB=1)
+endif()
+
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
         ${LLAMA_SRC}
         ${LLAMA_SRC}/common
@@ -102,3 +107,10 @@ target_link_libraries(${CMAKE_PROJECT_NAME}
         voxcpm2_runtime
         android
         log)
+
+if(GGML_OPENMP)
+    find_package(OpenMP)
+    if(OpenMP_CXX_FOUND)
+        target_link_libraries(${CMAKE_PROJECT_NAME} OpenMP::OpenMP_CXX)
+    endif()
+endif()

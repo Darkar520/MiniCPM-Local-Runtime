@@ -74,6 +74,13 @@
             android:parentActivityName=".MainActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity
+            android:name=".RuntimeSettingsActivity"
+            android:exported="false"
+            android:configChanges="locale|layoutDirection"
+            android:label="@string/runtime_settings_title"
+            android:parentActivityName=".MainActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".TtsActivity"
             android:exported="false"
             android:configChanges="locale|layoutDirection"

@@ -167,6 +167,7 @@ class ChatAdapter(
 
     inner class AiMessageViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
         private val tvText: TextView = itemView.findViewById(R.id.tv_ai_text)
+        private val tvStatus: TextView = itemView.findViewById(R.id.tv_ai_status)
         private val btnStop: MaterialButton = itemView.findViewById(R.id.btn_stop_generating)
         private val layoutThinking: View = itemView.findViewById(R.id.layout_thinking)
         private val layoutThinkingHeader: View = itemView.findViewById(R.id.layout_thinking_header)
@@ -183,8 +184,9 @@ class ChatAdapter(
                 streamingMinWidth = 0
                 (tvText.parent as? ViewGroup)?.minimumWidth = 0
             }
-            renderWithThinking(item.text, item.isGenerating)
-            btnStop.visibility = if (item.isGenerating) View.VISIBLE else View.GONE
+            renderWithThinking(item.text, item.isGenerating, item.notice, item.telemetryFooter)
+            // Stop is now anchored stationary in MainActivity's bottom input bar (fixes moving-target Stop).
+            btnStop.visibility = View.GONE
             btnStop.setOnClickListener {
                 onStopClick?.invoke()
             }
@@ -196,14 +198,19 @@ class ChatAdapter(
                 streamingMinWidth = contentLayout.width
             }
             contentLayout?.minimumWidth = streamingMinWidth
-            renderWithThinking(text, true)
+            renderWithThinking(text, true, null, null)
         }
 
         fun setStopButtonVisible(visible: Boolean) {
-            btnStop.visibility = if (visible) View.VISIBLE else View.GONE
+            btnStop.visibility = View.GONE
         }
 
-        private fun renderWithThinking(raw: String, isGenerating: Boolean) {
+        private fun renderWithThinking(
+            raw: String,
+            isGenerating: Boolean,
+            notice: String? = null,
+            telemetryFooter: String? = null,
+        ) {
             val parsed = parseThinkingBlock(raw, isGenerating)
 
             if (parsed.thinkingText != null) {
@@ -235,9 +242,25 @@ class ChatAdapter(
             val display = parsed.responseText
             if (display.isNotEmpty()) {
                 tvText.visibility = View.VISIBLE
+                tvText.alpha = 1.0f
                 markwon.setMarkdown(tvText, MarkdownEscape.normalizeResponseText(display))
+            } else if (isGenerating && parsed.thinkingText == null) {
+                tvText.visibility = View.VISIBLE
+                tvText.alpha = 0.65f
+                tvText.setText(R.string.runtime_prefill_placeholder)
             } else {
                 tvText.visibility = View.GONE
+            }
+
+            val footerParts = listOfNotNull(
+                notice?.takeIf { it.isNotBlank() },
+                telemetryFooter?.takeIf { it.isNotBlank() },
+            )
+            if (footerParts.isNotEmpty()) {
+                tvStatus.visibility = View.VISIBLE
+                tvStatus.text = footerParts.joinToString(" · ")
+            } else {
+                tvStatus.visibility = View.GONE
             }
         }
 
@@ -287,6 +310,8 @@ class ChatAdapter(
                             oldItem.isVideo == newItem.isVideo
                 oldItem is ChatMessage.AiMessage && newItem is ChatMessage.AiMessage ->
                     oldItem.isGenerating == newItem.isGenerating &&
+                            oldItem.notice == newItem.notice &&
+                            oldItem.telemetryFooter == newItem.telemetryFooter &&
                             (oldItem.isGenerating || oldItem.text == newItem.text)
                 oldItem is ChatMessage.WelcomeCard && newItem is ChatMessage.WelcomeCard ->
                     oldItem.isTextOnly == newItem.isTextOnly

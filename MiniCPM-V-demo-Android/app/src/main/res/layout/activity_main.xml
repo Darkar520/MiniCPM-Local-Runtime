@@ -33,59 +33,150 @@
                     app:contentInsetStartWithNavigation="0dp"
                     app:layout_collapseMode="pin">
 
-                    <FrameLayout
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="match_parent">
+                        android:layout_height="match_parent"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingStart="12dp"
+                        android:paddingEnd="4dp">
 
                         <TextView
                             android:id="@+id/tv_title"
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_gravity="center"
-                            android:text="@string/app_title"
-                            android:textSize="18sp"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/runtime_title"
+                            android:textSize="17sp"
                             android:textStyle="bold"
                             android:textColor="?attr/colorOnSurface" />
 
-                        <LinearLayout
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="end|center_vertical"
-                            android:orientation="horizontal">
+                        <ImageButton
+                            android:id="@+id/btn_runtime_settings"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="2dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:src="@drawable/ic_tune"
+                            android:contentDescription="@string/runtime_settings_title"
+                            app:tint="?attr/colorPrimary" />
 
-                            <ImageButton
-                                android:id="@+id/btn_model_manager"
-                                android:layout_width="40dp"
-                                android:layout_height="40dp"
-                                android:layout_marginEnd="4dp"
-                                android:background="?attr/selectableItemBackgroundBorderless"
-                                android:src="@drawable/ic_settings"
-                                android:contentDescription="@string/model_management"
-                                app:tint="?attr/colorOnSurfaceVariant" />
+                        <ImageButton
+                            android:id="@+id/btn_model_manager"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="2dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:src="@drawable/ic_settings"
+                            android:contentDescription="@string/model_management"
+                            app:tint="?attr/colorOnSurfaceVariant" />
 
-                            <ImageButton
-                                android:id="@+id/btn_image_slice"
-                                android:layout_width="40dp"
-                                android:layout_height="40dp"
-                                android:layout_marginEnd="4dp"
-                                android:background="?attr/selectableItemBackgroundBorderless"
-                                android:src="@drawable/ic_image_slice"
-                                android:contentDescription="@string/image_slice_settings"
-                                app:tint="?attr/colorOnSurfaceVariant" />
+                        <ImageButton
+                            android:id="@+id/btn_image_slice"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="2dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:src="@drawable/ic_image_slice"
+                            android:contentDescription="@string/image_slice_settings"
+                            android:visibility="gone"
+                            app:tint="?attr/colorOnSurfaceVariant" />
 
-                            <ImageButton
-                                android:id="@+id/btn_clear_chat"
-                                android:layout_width="40dp"
-                                android:layout_height="40dp"
-                                android:layout_marginEnd="8dp"
-                                android:background="?attr/selectableItemBackgroundBorderless"
-                                android:src="@drawable/ic_delete"
-                                android:contentDescription="@string/clear_chat"
-                                app:tint="?attr/colorOnSurfaceVariant" />
-                        </LinearLayout>
-                    </FrameLayout>
+                        <ImageButton
+                            android:id="@+id/btn_clear_chat"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="4dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:src="@drawable/ic_delete"
+                            android:contentDescription="@string/clear_chat"
+                            app:tint="?attr/colorOnSurfaceVariant" />
+                    </LinearLayout>
                 </androidx.appcompat.widget.Toolbar>
             </com.google.android.material.appbar.CollapsingToolbarLayout>
+
+            <!-- Persistent Runtime Status Strip: always reflects live LlamaState, ActiveRequest & EffectiveConfig -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_runtime_status"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="12dp"
+                android:layout_marginBottom="6dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="?attr/colorSurfaceVariant"
+                app:strokeWidth="1dp"
+                app:strokeColor="?attr/colorOutline">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="8dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tv_runtime_status_primary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/status_initializing"
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                android:textColor="?attr/colorOnSurface" />
+
+                            <TextView
+                                android:id="@+id/tv_runtime_status_detail"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/runtime_status_no_model_hint"
+                                android:textSize="11.5sp"
+                                android:maxLines="2"
+                                android:ellipsize="end"
+                                android:textColor="?attr/colorOnSurfaceVariant" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btn_runtime_action"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="34dp"
+                            android:layout_marginStart="8dp"
+                            android:minWidth="0dp"
+                            android:minHeight="0dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="@string/runtime_import_gguf"
+                            android:textSize="12sp"
+                            app:cornerRadius="10dp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/progress_runtime_busy"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:indeterminate="true"
+                        android:visibility="gone"
+                        app:trackThickness="3dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </com.google.android.material.appbar.AppBarLayout>
 
         <androidx.recyclerview.widget.RecyclerView
@@ -179,6 +270,27 @@
                     android:contentDescription="@string/send"
                     android:enabled="false"
                     app:tint="?attr/colorPrimary" />
+
+                <!-- Stationary Stop button anchored in the composer bar (fixes moving-target Stop bug) -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_stop_bar"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="4dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/stop_generating"
+                    android:textSize="12sp"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_pause"
+                    app:iconSize="16dp"
+                    app:iconPadding="4dp"
+                    app:cornerRadius="18dp"
+                    android:contentDescription="@string/stop_generating" />
             </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

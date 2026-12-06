@@ -90,6 +90,17 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="15sp"
                 android:lineSpacingMultiplier="1.2" />
+
+            <!-- Explicit terminal status / real turn telemetry footer (Cancelled / Length / Error / tok/s) -->
+            <TextView
+                android:id="@+id/tv_ai_status"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textSize="11.5sp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:alpha="0.75"
+                android:visibility="gone" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

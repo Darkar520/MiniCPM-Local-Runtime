@@ -1,0 +1,10 @@
+<resources>
+    <string name="runtime_profile_title">Perfil de rendimiento</string>
+    <string name="runtime_profile_maximum">Rendimiento máximo</string>
+    <string name="runtime_profile_normal">Normal</string>
+    <string name="runtime_profile_saver">Ahorro</string>
+    <string name="runtime_profile_selected">Perfil: %1$s</string>
+    <string name="runtime_profile_editing">Editando %1$s · Guardado: %2$s</string>
+    <string name="runtime_profile_saved_for_next_load">Perfil guardado para la próxima carga del modelo.</string>
+    <string name="runtime_profile_apply_failed">El perfil no se pudo aplicar en vivo. Si el motor está listo, usa Guardar y recargar.</string>
+</resources>

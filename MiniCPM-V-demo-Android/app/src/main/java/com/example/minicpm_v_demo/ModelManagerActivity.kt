@@ -1,7 +1,9 @@
 package com.example.minicpm_v_demo
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
@@ -20,6 +22,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,6 +33,7 @@ class ModelManagerActivity : AppCompatActivity() {
     private lateinit var tvModelStatus: TextView
     private lateinit var btnDownload: MaterialButton
     private lateinit var btnLoadModel: MaterialButton
+    private lateinit var btnImportLocalGguf: MaterialButton
     private lateinit var btnDeleteModel: MaterialButton
     private lateinit var progressDownload: LinearProgressIndicator
     private lateinit var recyclerModels: RecyclerView
@@ -37,6 +41,13 @@ class ModelManagerActivity : AppCompatActivity() {
 
     private lateinit var engine: LlamaEngine
     private lateinit var modelAdapter: ModelAdapter
+
+    private val pickLocalGgufLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            val displayName = resolveDisplayName(uri)
+            inspectAndImportLocalGguf(uri, displayName)
+        }
 
     // Android 13+: POST_NOTIFICATIONS is a runtime permission. We need it
     // for the foreground download service's progress notification (without
@@ -66,6 +77,7 @@ class ModelManagerActivity : AppCompatActivity() {
         tvModelStatus = findViewById(R.id.tv_model_status)
         btnDownload = findViewById(R.id.btn_download)
         btnLoadModel = findViewById(R.id.btn_load_model)
+        btnImportLocalGguf = findViewById(R.id.btn_import_local_gguf)
         btnDeleteModel = findViewById(R.id.btn_delete_model)
         progressDownload = findViewById(R.id.progress_download)
         recyclerModels = findViewById(R.id.recycler_models)
@@ -81,6 +93,9 @@ class ModelManagerActivity : AppCompatActivity() {
 
         btnDownload.setOnClickListener { onDownloadClicked() }
         btnLoadModel.setOnClickListener { loadSelectedModel() }
+        btnImportLocalGguf.setOnClickListener {
+            pickLocalGgufLauncher.launch(arrayOf("application/octet-stream", "*/*"))
+        }
         btnDeleteModel.setOnClickListener { confirmDeleteModel() }
         findViewById<View>(R.id.btn_language).setOnClickListener { showLanguagePicker() }
     }
@@ -125,14 +140,36 @@ class ModelManagerActivity : AppCompatActivity() {
 
         btnLoadModel.isEnabled = false
         btnDownload.isEnabled = false
+        btnImportLocalGguf.isEnabled = false
         tvModelStatus.text = getString(R.string.switching_to, model.displayName)
+        val cfg = RuntimeConfig.load(this)
+        val isLesCatalogModel = model.noExtraBufts
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 engine.unloadModel()
                 val mmprojPath = LlamaEngine.mmprojPath(applicationContext)
                 val mmprojArg = mmprojPath?.let { if (File(it).exists()) it else null }
-                engine.loadModel(modelPath, mmprojArg, moeSlotBank = model.moeSlotBank, noExtraBufts = model.noExtraBufts)
+                engine.loadModel(
+                    pathToModel = modelPath,
+                    pathToMmproj = mmprojArg,
+                    nCtx = cfg.nCtx,
+                    temperature = cfg.temperature,
+                    topK = cfg.topK,
+                    topP = cfg.topP,
+                    minP = cfg.minP,
+                    repeatPenalty = cfg.repeatPenalty,
+                    seed = cfg.seed,
+                    nThreads = cfg.nThreads,
+                    nThreadsBatch = cfg.nThreadsBatch,
+                    cpuAffinityMode = cfg.cpuAffinityMode,
+                    nUbatch = cfg.nUbatch,
+                    moeSlotBank = if (isLesCatalogModel) cfg.effectiveSlotBankFor(false) else 0,
+                    moeExpertPredictor = if (isLesCatalogModel) cfg.effectivePredictorFor(false) else false,
+                    prefetchDepth = cfg.lookaheadPrefetchDepth,
+                    noExtraBufts = if (isLesCatalogModel) true else null,
+                )
+                LlamaEngine.setLocalGguf(applicationContext, null, null)
                 LlamaEngine.markModelSwitched(applicationContext)
                 withContext(Dispatchers.Main) {
                     updateLoadButtonState()
@@ -140,7 +177,6 @@ class ModelManagerActivity : AppCompatActivity() {
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error reloading model", e)
-                engine.resetToInitialized()
                 withContext(Dispatchers.Main) {
                     tvModelStatus.text = getString(R.string.toast_load_failed, e.message)
                     updateLoadButtonState()
@@ -161,17 +197,31 @@ class ModelManagerActivity : AppCompatActivity() {
                     }
                     is LlamaState.Initialized -> {
                         tvModelStatus.text = getString(R.string.status_initialized)
+                        btnImportLocalGguf.isEnabled = true
                         updateLoadButtonState()
                     }
                     is LlamaState.LoadingModel -> {
                         tvModelStatus.text = getString(R.string.status_loading)
                         btnLoadModel.isEnabled = false
                         btnDownload.isEnabled = false
+                        btnImportLocalGguf.isEnabled = false
                     }
                     is LlamaState.ModelReady -> {
-                        tvModelStatus.text = getString(R.string.status_ready)
+                        val loaded = engine.loadedModel.value
+                        val eff = engine.effectiveConfig.value
+                        val hdr = loaded?.ggufInspection?.compactUiSummary(eff?.useExtraBufts)
+                        tvModelStatus.text = buildString {
+                            if (loaded?.descriptorBacked == true) {
+                                append("${getString(R.string.runtime_lab_model_ready)}: ${loaded.displayName}")
+                            } else {
+                                append(getString(R.string.status_ready))
+                            }
+                            eff?.let { append("\n${it.compactSummary()}") }
+                            if (!hdr.isNullOrBlank()) append("\n$hdr")
+                        }
                         btnLoadModel.isEnabled = true
                         btnDownload.isEnabled = true
+                        btnImportLocalGguf.isEnabled = true
                         updateLoadButtonState()
                     }
                     is LlamaState.ProcessingSystemPrompt,
@@ -191,20 +241,36 @@ class ModelManagerActivity : AppCompatActivity() {
                         tvModelStatus.text = getString(R.string.status_error, state.exception.message)
                         btnLoadModel.isEnabled = true
                         btnDownload.isEnabled = true
+                        btnImportLocalGguf.isEnabled = true
+                        updateLoadButtonState()
                     }
                 }
             }
         }
     }
 
+    private fun savedLocalGgufUri(): Uri? {
+        LlamaEngine.getLocalGgufUri(applicationContext)?.let { return Uri.parse(it) }
+        if (BuildConfig.RUNTIME_LAB) {
+            getSharedPreferences(MainActivity.LAB_PREFS, MODE_PRIVATE)
+                .getString(MainActivity.LAB_URI, null)
+                ?.let { return Uri.parse(it) }
+        }
+        return null
+    }
+
     private fun updateLoadButtonState() {
         val exists = LlamaEngine.modelsExist(this)
+        val hasLocal = savedLocalGgufUri() != null
         val isReady = engine.state.value is LlamaState.ModelReady
-        btnLoadModel.isEnabled = exists
+        val isBusy = engine.state.value is LlamaState.LoadingModel || engine.state.value is LlamaState.UnloadingModel
+        btnLoadModel.isEnabled = !isBusy && (exists || hasLocal)
+        btnImportLocalGguf.isEnabled = !isBusy
         btnDeleteModel.visibility = if (exists) View.VISIBLE else View.GONE
         btnLoadModel.text = when {
             isReady -> getString(R.string.reload_model)
             exists -> getString(R.string.load_model)
+            hasLocal -> getString(R.string.load_model)
             else -> getString(R.string.no_model_file)
         }
     }
@@ -320,14 +386,23 @@ class ModelManagerActivity : AppCompatActivity() {
         val mmprojPath = LlamaEngine.mmprojPath(applicationContext)
 
         if (!File(modelPath).exists()) {
+            val localUri = savedLocalGgufUri()
+            if (localUri != null) {
+                val name = LlamaEngine.getLocalGgufName(applicationContext) ?: resolveDisplayName(localUri)
+                loadLocalGgufDescriptor(localUri, name)
+                return
+            }
             Toast.makeText(this, R.string.toast_model_not_found, Toast.LENGTH_LONG).show()
             return
         }
 
         val isReload = currentState is LlamaState.ModelReady
+        val cfg = RuntimeConfig.load(this)
+        val isLesCatalogModel = model.noExtraBufts
 
         btnLoadModel.isEnabled = false
         btnDownload.isEnabled = false
+        btnImportLocalGguf.isEnabled = false
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -339,27 +414,150 @@ class ModelManagerActivity : AppCompatActivity() {
                 val mmprojArg = mmprojPath?.let { path ->
                     if (File(path).exists()) path else null
                 }
-                engine.loadModel(modelPath, mmprojArg, moeSlotBank = model.moeSlotBank, noExtraBufts = model.noExtraBufts)
+                engine.loadModel(
+                    pathToModel = modelPath,
+                    pathToMmproj = mmprojArg,
+                    nCtx = cfg.nCtx,
+                    temperature = cfg.temperature,
+                    topK = cfg.topK,
+                    topP = cfg.topP,
+                    minP = cfg.minP,
+                    repeatPenalty = cfg.repeatPenalty,
+                    seed = cfg.seed,
+                    nThreads = cfg.nThreads,
+                    nThreadsBatch = cfg.nThreadsBatch,
+                    cpuAffinityMode = cfg.cpuAffinityMode,
+                    nUbatch = cfg.nUbatch,
+                    moeSlotBank = if (isLesCatalogModel) cfg.effectiveSlotBankFor(false) else 0,
+                    moeExpertPredictor = if (isLesCatalogModel) cfg.effectivePredictorFor(false) else false,
+                    prefetchDepth = cfg.lookaheadPrefetchDepth,
+                    noExtraBufts = if (isLesCatalogModel) true else null,
+                )
+                LlamaEngine.setLocalGguf(applicationContext, null, null)
                 // No default system prompt: aligned with iOS opt-r1. See
                 // MainActivity.clearChat() for the rationale.
 
                 withContext(Dispatchers.Main) {
                     btnLoadModel.isEnabled = true
                     btnDownload.isEnabled = true
+                    btnImportLocalGguf.isEnabled = true
                     updateLoadButtonState()
                     Toast.makeText(this@ModelManagerActivity, R.string.toast_model_loaded, Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 Log.e(TAG, "Error loading model", e)
-                engine.resetToInitialized()
                 withContext(Dispatchers.Main) {
                     tvModelStatus.text = getString(R.string.toast_load_failed, e.message)
                     btnLoadModel.isEnabled = true
                     btnDownload.isEnabled = true
+                    btnImportLocalGguf.isEnabled = true
                     updateLoadButtonState()
                 }
             }
         }
+    }
+
+    private fun showIncompatibleGgufDialog(inspection: GgufInspectionResult) {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.gguf_incompatible_title)
+            .setMessage(inspection.rejectionDialogMessage())
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+    }
+
+    private fun inspectAndImportLocalGguf(uri: Uri, displayName: String) {
+        lifecycleScope.launch {
+            val inspection = withContext(Dispatchers.IO) {
+                LlamaEngine.inspectSafGguf(applicationContext, uri, displayName)
+            }
+            Log.i("GgufInspector", "ModelManager inspected $displayName in ${inspection.inspectionTimeMs}ms: ${inspection.compatibility}")
+            if (!inspection.isCompatible) {
+                engine.recordInspection(inspection)
+                showIncompatibleGgufDialog(inspection)
+                return@launch
+            }
+            loadLocalGgufDescriptor(uri, displayName, precheckedInspection = inspection, rememberSelection = true)
+        }
+    }
+
+    private fun loadLocalGgufDescriptor(
+        uri: Uri,
+        displayName: String,
+        precheckedInspection: GgufInspectionResult? = null,
+        rememberSelection: Boolean = false,
+    ) {
+        val cfg = RuntimeConfig.load(this)
+        btnLoadModel.isEnabled = false
+        btnDownload.isEnabled = false
+        btnImportLocalGguf.isEnabled = false
+        lifecycleScope.launch {
+            try {
+                val inspection = precheckedInspection ?: withContext(Dispatchers.IO) {
+                    LlamaEngine.inspectSafGguf(applicationContext, uri, displayName)
+                }
+                if (!inspection.isCompatible) {
+                    engine.recordInspection(inspection)
+                    showIncompatibleGgufDialog(inspection)
+                    return@launch
+                }
+                withContext(Dispatchers.IO) {
+                    val pfd = contentResolver.openFileDescriptor(uri, "r")
+                        ?: throw RuntimeError(RuntimeErrorCode.MODEL_LOAD_FAILED)
+                    pfd.use {
+                        engine.loadModel(
+                            pathToModel = "",
+                            nCtx = cfg.nCtx,
+                            temperature = cfg.temperature,
+                            topK = cfg.topK,
+                            topP = cfg.topP,
+                            minP = cfg.minP,
+                            repeatPenalty = cfg.repeatPenalty,
+                            seed = cfg.seed,
+                            nThreads = cfg.nThreads,
+                            nThreadsBatch = cfg.nThreadsBatch,
+                            cpuAffinityMode = cfg.cpuAffinityMode,
+                            nUbatch = cfg.nUbatch,
+                            moeSlotBank = 0,
+                            moeExpertPredictor = false,
+                            prefetchDepth = cfg.lookaheadPrefetchDepth,
+                            noExtraBufts = null, // automatic LES + RAM-budgeted policy in LlamaEngine
+                            laboratoryDescriptor = it.fd,
+                            displayNameOverride = displayName,
+                            ggufInspection = inspection,
+                        )
+                    }
+                }
+                if (rememberSelection) {
+                    try {
+                        contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        LlamaEngine.setLocalGguf(applicationContext, uri.toString(), displayName)
+                    } catch (_: SecurityException) {
+                        // The provider can still allow the current session without a persistent grant.
+                    }
+                }
+                Toast.makeText(this@ModelManagerActivity, getString(R.string.toast_load_success, displayName), Toast.LENGTH_SHORT).show()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IncompatibleGgufException) {
+                showIncompatibleGgufDialog(e.inspection)
+            } catch (e: Exception) {
+                Log.e(TAG, "Error loading local GGUF", e)
+                tvModelStatus.text = getString(R.string.toast_load_failed, e.message)
+            } finally {
+                btnDownload.isEnabled = true
+                updateLoadButtonState()
+            }
+        }
+    }
+
+    private fun resolveDisplayName(uri: Uri): String {
+        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val idx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0) return cursor.getString(idx)
+            }
+        }
+        return uri.lastPathSegment ?: "local.gguf"
     }
 
     private fun confirmDeleteModel() {
