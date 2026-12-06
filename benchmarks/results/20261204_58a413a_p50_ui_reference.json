@@ -1,0 +1,195 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-12-04T21:11:56.185769+00:00",
+  "timestamp_mid_decode_utc": "2026-12-04T21:20:09.895365+00:00",
+  "executor_platform": "Google Antigravity",
+  "git_commit": "58a413ae813157f02449ffc50e54deaf37d1b062",
+  "submodule_commit": "eefebf4e399a3cc99119cb097d6f4c9e8f329365",
+  "classification": "referencia visual física con el APK oficial (complemento del piloto; BASE-001 sigue pendiente)",
+  "complements_pilot": "benchmarks/results/20261204_58a413a_p50_piloto.json",
+  "device": {
+    "model": "Huawei P50 Pro JAD-LX9",
+    "soc": "SM8350",
+    "abi": "arm64-v8a",
+    "android_version": "12 / API 31",
+    "emui": "EmotionUI_14.2.0",
+    "mem_total_kib": 7623492,
+    "display": "921x2025 override; foreground; screen on"
+  },
+  "app": {
+    "package": "com.tianchi.minicpmv",
+    "version_name": "2.6",
+    "version_code": 18,
+    "apk_sha256_preflight": "7a3ff4cf67dd1030d6d4305d6dea2e00828e08d829de662e5a4a221f28393ad8",
+    "lab_variant_installed": false,
+    "pid_initial": 7112,
+    "pid_final": 7112,
+    "pid_constant": true
+  },
+  "model": {
+    "name": "MiniCPM5-15B-A2.5B",
+    "ui_description_verbatim": "Q3_K · 2.5B 激活",
+    "ui_selected_marker": "●",
+    "ui_status": "Model ready",
+    "sha256": null,
+    "identity_status": "private file not readable through ADB; BASE-001 remains open"
+  },
+  "contact_sheet": {
+    "file": "benchmarks/results/20261204_58a413a_p50_ui_reference.jpg",
+    "bytes": 334667,
+    "dimensions": "1430x1650",
+    "sha256": "63c664c271c1469ee2ab9e66d7a4df58d545c19bea3878e53d7c0cc25ce3f4d2",
+    "raw_artifacts_dir": "E:\\worktrees\\minicpm-p50-ui-ref-20261204"
+  },
+  "telemetry": {
+    "session_main_pre": {
+      "utc": "2026-12-04T21:11:57.360421+00:00",
+      "pid": 7112,
+      "total_pss_kib": 1384187,
+      "vm_hwm_kib": 3156368,
+      "mem_available_kib": 3489948,
+      "battery_level_pct": 100,
+      "battery_temp_decic": 292
+    },
+    "session_main_post": {
+      "utc": "2026-12-04T21:13:14.872787+00:00",
+      "pid": 7112,
+      "total_pss_kib": 2734924,
+      "vm_hwm_kib": 3167616,
+      "mem_available_kib": 3424544,
+      "battery_level_pct": 100,
+      "battery_temp_decic": 304
+    },
+    "session_mid_decode_pre": {
+      "utc": "2026-12-04T21:20:10.695019+00:00",
+      "pid": 7112,
+      "total_pss_kib": 4053784,
+      "vm_hwm_kib": 4122660,
+      "mem_available_kib": 4542660,
+      "battery_level_pct": 100,
+      "battery_temp_decic": 371
+    },
+    "session_mid_decode_post": {
+      "utc": "2026-12-04T21:21:06.218786+00:00",
+      "pid": 7112,
+      "total_pss_kib": 3756481,
+      "vm_hwm_kib": 4122660,
+      "mem_available_kib": 4409336,
+      "battery_level_pct": 100,
+      "battery_temp_decic": 363
+    }
+  },
+  "journeys": {
+    "R1_model_ready": {
+      "status": "VERIFIED_OFFICIAL_APP",
+      "what_was_done": "Inspected MainActivity ready state, opened ModelManagerActivity via btn_model_manager, scrolled to status card, verified Model ready and MiniCPM5-15B-A2.5B selection, and returned via toolbar Up arrow; also verified clean WelcomeCard after Clear Chat.",
+      "observed": {
+        "model_manager_status": "Model ready",
+        "selected_model": "MiniCPM5-15B-A2.5B",
+        "selected_desc": "Q3_K · 2.5B 激活",
+        "btn_load_model": { "text": "Reload", "enabled": true },
+        "btn_delete_model_present": true,
+        "chat_title": "MiniCPM",
+        "et_input_enabled": true,
+        "btn_send_enabled": true,
+        "btn_think_checked": false,
+        "pid": 7112
+      },
+      "raw_pngs": {
+        "02_model_manager_top.png": "8144eb6c1972fa4603cd792f316126dadd3030cc4f1e2dca30ab071625d0544a",
+        "02b_model_manager_ready_status.png": "00fa197bbd7c65a6f2aa8a72d5d2f56011db1131b8e4fb7d30c195278800d5e2",
+        "12_cleanup_cleared.png": "8aafc50ef5d63db3efae2093f4547ed7d4a6065009f1a292db4c504780decfcd"
+      },
+      "unverified": "Cold app launch transition through Initializing -> LoadingModel -> ModelReady was not triggered to avoid force-stopping PID 7112 or disrupting the official installation."
+    },
+    "R2_generation_and_text_on_screen": {
+      "status": "VERIFIED_PILOT_AND_COMPLEMENTED",
+      "what_was_done": "Reused Codex pilot's 3 exact runs (703 alpha beta gamma delta epsilon zeta eta theta) and complemented with full-frame accessibility and screencap evidence during prefill busy (et_input/btn_send disabled + Stop visible) and active multi-token streaming.",
+      "observed": {
+        "pilot_exact_matches": "3/3 (703 alpha beta gamma delta epsilon zeta eta theta)",
+        "prefill_et_input_enabled": false,
+        "prefill_btn_send_enabled": false,
+        "prefill_btn_stop_visible": true,
+        "prefill_btn_think_enabled": true,
+        "streaming_visible_before_stop": "1 one 2 two ... 25 twenty-five 26 twenty-six",
+        "ui_observation_blank_prefill_bubble_width_px": 739,
+        "ui_observation_stop_button_moves_during_streaming_y": [1185, 1449, 1548]
+      },
+      "raw_pngs": {
+        "04_generating_prefill_busy.png": "2215449ff9ce5517cb42284f93168b4757b39c20f3fe848610305eeb75fc67ce",
+        "13_mid_decode_streaming.png": "573a293423fa3f3cec152db0b88aaa103c9fcd2d4850ca2c2e14d69e83ec9f20"
+      },
+      "unverified": "Thinking ON (<think> collapsible block) and multimodal/image flows (MiniCPM5-15B is text-only); native token counters unavailable in non-debuggable official APK."
+    },
+    "R3_cancel_during_generation": {
+      "status": "VERIFIED_OFFICIAL_APP",
+      "what_was_done": "Tested cancellation in two phases on PID 7112 with prompt 'Count from 1 to 60 in English words one per line starting with 1 one': (A) early tap on Stop during prefill, and (B) tap on stationary Stop during active multi-line decode streaming via non-blocking screencap detection.",
+      "observed": {
+        "phase_a_prefill_cancel": {
+          "tap_coords": [141, 1545],
+          "stop_disappeared_s_bounds": [0.0, 2.844],
+          "final_partial_text": "one",
+          "frozen_after_2_5s": true,
+          "png_identical_after_2_5s": true,
+          "et_input_enabled_after": true,
+          "btn_send_enabled_after": true,
+          "raw_png": "06_after_cancel.png",
+          "sha256": "afea9c7bb117aee132967d0c0d56df705b6a58baf8b5a118bcec1468a45af711"
+        },
+        "phase_b_mid_decode_cancel": {
+          "streaming_caught_at_s": 24.688,
+          "tap_coords": [145, 1548],
+          "stop_disappeared_s_bounds": [0.0, 0.469],
+          "final_partial_text": "1 one 2 two 3 three 4 four 5 five 6 six 7 seven 8 eight 9 nine 10 ten 11 eleven 12 twelve 13 thirteen 14 fourteen 15 fifteen 16 sixteen 17 seventeen 18 eighteen 19 nineteen 20 twenty 21 twenty-one 22 twenty-two 23 twenty-three 24 twenty-four 25 twenty-five 26 twenty-six 27 twenty-seven 28 twenty",
+          "frozen_after_2_5s": true,
+          "et_input_enabled_after": true,
+          "btn_send_enabled_after": true,
+          "visual_cancel_badge_present": false,
+          "raw_png": "14_mid_decode_cancelled.png",
+          "sha256": "d0933db542cb903905d4611e9320744e05b60e5d7bafaf240e645e41330da01b"
+        }
+      },
+      "unverified": "Native KV rollback consistency after cancel (T15) and cooperative abort inside long 4096-token prefill (T14 / GLM-04) require the instrumented lab APK from Codex."
+    },
+    "R4_input_field_recovery": {
+      "status": "VERIFIED_OFFICIAL_APP",
+      "what_was_done": "Immediately after cancellation (without Clear Chat), verified et_input and btn_send accessibility states, focused et_input, typed 'Compute 12 plus 30 and reply with only the integer', sent the turn, and verified completion and subsequent composer re-enablement.",
+      "observed": {
+        "et_enabled_post_cancel": true,
+        "btn_send_enabled_post_cancel": true,
+        "typed_text_verified": "Compute 12 plus 30 and reply with only the integer",
+        "followup_completion_s": 11.5,
+        "followup_ai_reply": "42",
+        "et_enabled_post_followup": true,
+        "btn_send_enabled_post_followup": true,
+        "pid": 7112
+      },
+      "raw_pngs": {
+        "08_input_recovered_typed.png": "a678332187fad5ae990dc141d874e6f1add9678813c6010b55dc9cdab60ac011",
+        "09_followup_after_cancel_done.png": "39377914676e9d56d40b6333cd6b7921fbb752277c48fae91a4a8ef9f2627be0"
+      },
+      "unverified": "Input recovery after a recoverable prefill failure (GLM-01) cannot be injected in the non-debuggable official APK; covered in docs/UI_ACCEPTANCE_FUNC001.md for the lab APK."
+    },
+    "R5_roundtrip_navigation_chat": {
+      "status": "VERIFIED_OFFICIAL_APP",
+      "what_was_done": "Tested Chat -> ModelManagerActivity -> Chat twice on PID 7112: first with the pilot turn visible, and again with all 3 turns active (pilot + cancelled turn + follow-up '42'), returning via toolbar Up navigation arrow; closed with Clear Chat back to clean WelcomeCard.",
+      "observed": {
+        "manager_status_during_roundtrip": "Model ready",
+        "conversation_preserved": true,
+        "user_messages_preserved_count": 3,
+        "ai_messages_preserved_count": 3,
+        "et_enabled_after_return": true,
+        "btn_send_enabled_after_return": true,
+        "unexpected_reload_observed": false,
+        "pid_constant": true,
+        "cleanup_welcome_restored": true
+      },
+      "raw_pngs": {
+        "10b_roundtrip_manager_status.png": "57ee700cd13cbcc31b8e5c8a4cb2549f632dc2945f020ade17d322fc70aefc38",
+        "11_roundtrip_back_to_chat.png": "83c2f7729c630d03a3aff40a3dd8212f3522474f8e8c8da819ce1c2885bfd81a",
+        "16_final_clean.png": "ad51f7abca1a58fe90ef5ffdb162dd885b9d073e85773e29db17a712c204ff75"
+      },
+      "unverified": "Round-trip navigation while generation is actively running (MainActivity.onStop() cancels generationJob in upstream code) and Chat -> TTS/OCR -> Chat (GLM-15, requires switching model/weights not touched on official app)."
+    }
+  }
+}

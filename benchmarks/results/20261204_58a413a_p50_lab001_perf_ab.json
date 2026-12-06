@@ -1,0 +1,2679 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-12-05T05:11:39.214067+00:00",
+  "executor_platform": "Google Antigravity (direct physical LAB-001 + A/B optimization on Huawei P50 Pro)",
+  "git_commit": "58a413ae813157f02449ffc50e54deaf37d1b062",
+  "git_working_tree": "dirty (uncommitted local FUNC-001 + LAB-001/v82/inspector/affinity edits on dev/minicpm-local-runtime)",
+  "submodule_commit": "eefebf4e399a3cc99119cb097d6f4c9e8f329365",
+  "classification": "LAB-001 physical hardware characterization + controlled A/B optimization on non-canonical MiniCPM5-15B-A2.5B-AD-IQ3_XXS.gguf (does NOT substitute canonical Q3_gud-LCO for BASE-001)",
+  "official_app_integrity": {
+    "package": "com.tianchi.minicpmv",
+    "sha256_before": "7a3ff4cf67dd1030d6d4305d6dea2e00828e08d829de662e5a4a221f28393ad8",
+    "sha256_after": "7a3ff4cf67dd1030d6d4305d6dea2e00828e08d829de662e5a4a221f28393ad8",
+    "untouched": true
+  },
+  "device": {
+    "model": "Huawei P50 Pro JAD-LX9",
+    "soc": "Qualcomm Snapdragon 888 (SM8350 / lahaina)",
+    "abi": "arm64-v8a",
+    "isa_verified": {
+      "dotprod": true,
+      "fp16": true,
+      "i8mm": false,
+      "bf16": false
+    },
+    "android_version": "12 / API 31",
+    "emui": "EmotionUI_14.2.0",
+    "mem_total_kib": 7623492,
+    "ram_total_mb": 7806.456,
+    "swap_total_kib": 4194300,
+    "battery_temp_start_c": 32.2,
+    "mem_available_start_mb": 3605.291,
+    "power": "USB powered=true; battery status=5; stayon=usb during Awake matrix, restored to false at closure"
+  },
+  "lab001_hardware_characterization": {
+    "source": "measured_hardware",
+    "cpu_topology": [
+      {
+        "cores": "cpu0-3",
+        "microarch": "Cortex-A55",
+        "part": "0x41/0xd05",
+        "min_khz": 691200,
+        "max_khz": 1804800
+      },
+      {
+        "cores": "cpu4-6",
+        "microarch": "Cortex-A78",
+        "part": "0x41/0xd41",
+        "min_khz": 710400,
+        "max_khz": 2419200
+      },
+      {
+        "cores": "cpu7",
+        "microarch": "Cortex-X1",
+        "part": "0x41/0xd44",
+        "min_khz": 844800,
+        "max_khz": 2841600
+      }
+    ],
+    "cpuset_verified": {
+      "foreground": "0-7",
+      "top_app": "0-7",
+      "background": "0-3 (Cortex-A55 only)",
+      "sched_setaffinity_4_7_no_root": {
+        "rc": 0,
+        "mask": "4-7"
+      }
+    },
+    "emui_dozing_dvfs_clamp": {
+      "observed_state": "mWakefulness=Dozing (screen off, process still in /foreground cpuset 0-7)",
+      "clamped_freqs_khz": {
+        "cpu0_a55": 1305600,
+        "cpu4_a78": 710400,
+        "cpu7_x1": 844800
+      },
+      "measured_slowdown_factor": 2.05,
+      "evidence_pair": [
+        "C3_6T_default",
+        "C3_6T_default_emui_dozing"
+      ]
+    },
+    "thermal_zones_accessible_no_root": [
+      "thermal_zone101 (battery_gauge)",
+      "thermal_zone22-25 (cpu-0-0..3-step)",
+      "thermal_zone26-33 (cpu-1-0..7-step)",
+      "thermal_zone34-35 (gpuss-0/1-step)",
+      "thermal_zone39 (pop-mem-step)",
+      "thermal_zone102-104 (shell_frame/front/back)"
+    ],
+    "ufs_read_microbenchmark": {
+      "method": "Native AArch64 C microbenchmark (O_RDONLY on GGUF over /sdcard FUSE vs unlinked 128 MiB O_DIRECT probe on /data/local/tmp; zero GGUF duplication)",
+      "sequential_1mib_cold_mibs": {
+        "data_o_direct": 1006.89,
+        "sdcard_fuse_cold": 997.16,
+        "sdcard_warm_pagecache": 3183.96
+      },
+      "random_cold": [
+        {
+          "block_kib": 4,
+          "data_mibs": 47.22,
+          "data_iops": 12087,
+          "data_p50_us": 79.4,
+          "data_p95_us": 101.1,
+          "sdcard_mibs": 13.87,
+          "sdcard_iops": 3550,
+          "sdcard_p50_us": 302.6,
+          "sdcard_p95_us": 368.8,
+          "fuse_penalty_x": 3.4
+        },
+        {
+          "block_kib": 64,
+          "data_mibs": 281.93,
+          "data_iops": 4511,
+          "data_p50_us": 219.6,
+          "sdcard_mibs": 133.27,
+          "sdcard_iops": 2132,
+          "sdcard_p50_us": 494.6,
+          "fuse_penalty_x": 2.1
+        },
+        {
+          "block_kib": 256,
+          "data_mibs": 697.09,
+          "data_iops": 2788,
+          "data_p50_us": 330.5,
+          "sdcard_mibs": 280.78,
+          "sdcard_iops": 1123,
+          "sdcard_p50_us": 914.7,
+          "fuse_penalty_x": 2.5
+        },
+        {
+          "block_kib": 1024,
+          "data_mibs": 1273.55,
+          "data_iops": 1274,
+          "data_p50_us": 748.2,
+          "sdcard_mibs": 524.97,
+          "sdcard_iops": 525,
+          "sdcard_p50_us": 1919.1,
+          "fuse_penalty_x": 2.4
+        }
+      ]
+    }
+  },
+  "model": {
+    "name": "MiniCPM5-15B-A2.5B-AD-IQ3_XXS.gguf",
+    "storage_path_tested": "SAF URI content://com.android.providers.downloads.documents/document/msf%3A8166 (/sdcard/Download/JUEGOS/)",
+    "quantization": "IQ3_XXS (mixed: IQ3_XXS x165, Q6_K x112, F32 x111, Q4_K x28, Q5_K x1, IQ3_S x1; general.file_type=23)",
+    "size_bytes": 6192101696,
+    "sha256": null,
+    "sha256_note": "Not hashed during benchmark session to avoid 6.19 GB UFS I/O churn; header verified in 24-36 ms via GgufHeaderInspector (GGUF v3, arch=minicpm5_moe, tensors=418, kv=47, has_les=false).",
+    "has_les_layout": false,
+    "canonical_base001_substitute": false
+  },
+  "config": {
+    "apk_package": "com.tianchi.minicpmv.lab",
+    "apk_baseline_sha256": "63081cd28c63549afadffe6663f8b96e06fdc1b9003ef90f1c86cc7c899a0a47",
+    "apk_ab_v82_sha256": "73a44ef3ffd1bf0b31da5253321d544281f7fcc36beea6ac0fe26c5c5bdfe5ec",
+    "apk_final_promoted_sha256": "4cd0e083935ecb29a2c6599d13edd8113577bcf3d2f96c56f55176f52dfd920d",
+    "apk_final_bytes": 58389935,
+    "apk_final_elf_count": 19,
+    "apk_final_signer_sha256": "00eebec29c515b5e130b435bc420290ff7141389659a87c06ff6ed6d9aab115e",
+    "n_ctx": 2048,
+    "n_ctx_spot_check": 4096,
+    "n_batch": 2048,
+    "n_ubatch": 2048,
+    "n_threads": 4,
+    "n_threads_batch": 4,
+    "cpu_affinity_promoted": "BIG_PRIME (cpu4-7: 3x Cortex-A78 + 1x Cortex-X1)",
+    "backend": "CPU (libggml-cpu-v82.so: -march=armv8.2-a+dotprod+fp16; NEON=1, ARM_FMA=1, FP16_VA=1, DOTPROD=1, LLAMAFILE=1, OPENMP=1, KLEIDIAI=1, REPACK=1)",
+    "les_enabled": false,
+    "predictor": false,
+    "les_effective_mode": "SAF FD mmap (non-LCO GGUF; noExtraBufts=true RAM-guarded >45% physical RAM)",
+    "kv_type": "f16 (llama.cpp-omni default)",
+    "thinking_mode": "off",
+    "max_tokens": 128,
+    "reasoning_budget_tokens": 0,
+    "seed": 42,
+    "temperature": 0.0,
+    "top_p": 1.0,
+    "top_k": 0,
+    "min_p": 0.0,
+    "repeat_penalty": 1.0,
+    "prompt_q1_sha256": "96f3e31a6691eaaa3f37c0d75802fcdc3cf1e1a1acf84213d78f1357df32085b",
+    "prompt_p1_sha256": "8b6c654f306f162ae4e955c710dbbe89a9060cf1417862cb1098bbdeb39b8488",
+    "prompt_p1_tokens": 117,
+    "instrumentation": "LabPerfAbTest (androidx.test) + native llama_perf_context() + /proc/self/status + /proc/self/stat majflt/minflt + host dumpsys meminfo/power/battery/cpufreq every 3 s"
+  },
+  "metrics": {
+    "load_time": {
+      "value": 5351.2,
+      "unit": "ms",
+      "definition": "SAF FD model load + context prepare (process restarted via am force-stop; OS page cache warm/mixed across session)",
+      "source": "measured_hardware",
+      "status": "measured",
+      "extra": {
+        "gguf_header_inspect_ms": 28,
+        "range_across_v82_ms": [
+          4469.3,
+          6179.2
+        ]
+      }
+    },
+    "prefill": {
+      "value": 7.12,
+      "unit": "tok/s",
+      "definition": "Median native prompt_eval_count / prompt_eval_duration (117 tokens, pooled n=6 runs of promoted v82 4T/4B BIG_PRIME; C3_4T_bigprime median=7.305, C3_promoted_auto median=6.936)",
+      "source": "measured_hardware",
+      "status": "measured",
+      "delta_vs_C0_repeat_awake_pct": 16.3
+    },
+    "ttft": {
+      "value": 17324.0,
+      "unit": "ms",
+      "definition": "Median time from generate() start to first visible token fragment (pooled n=6 runs of promoted v82 4T/4B BIG_PRIME; C3_4T_bigprime=16641, C3_promoted_auto=17892)",
+      "source": "measured_hardware",
+      "status": "measured",
+      "delta_vs_C0_repeat_awake_pct": -11.9
+    },
+    "decode": {
+      "value": 4.07,
+      "unit": "tok/s",
+      "definition": "Median native decode tok/s (128 out tokens, seed=42, temp=0.0, pooled n=6 runs of promoted v82 4T/4B BIG_PRIME; C3_4T_bigprime median=4.484 peak=4.637, C3_promoted_auto median=3.893 under page-cache reclaim)",
+      "source": "measured_hardware",
+      "status": "measured",
+      "delta_vs_C0_repeat_awake_pct": 7.2
+    },
+    "ram_peak": {
+      "value": 4614.1,
+      "unit": "MiB",
+      "definition": "Process VmHWM (final promoted APK C3_promoted_auto_4T_bigprime); observed dumpsys TOTAL PSS peak=4660.9 MiB, Other mmap peak=4442.7 MiB, NativeHeap peak=169.4 MiB",
+      "source": "measured_hardware",
+      "status": "measured",
+      "extra_kib": {
+        "vmhwm_kb": 4724808,
+        "peak_total_pss_kb": 4772734,
+        "peak_other_mmap_pss_kb": 4549342,
+        "peak_native_heap_pss_kb": 173447
+      }
+    },
+    "ram_sustained": {
+      "value": 4275.8,
+      "unit": "MiB",
+      "definition": "Median TOTAL PSS sampled every 3 s during continuous generation (RssAnon median=36.1 MiB, RssFile median=4334.4 MiB, post-unload VmRSS=100.5 MiB)",
+      "source": "measured_hardware",
+      "status": "measured",
+      "extra_kib": {
+        "sustained_median_pss_kb": 4378419,
+        "median_rss_anon_kb": 37364.0,
+        "median_rss_file_kb": 4422406.0,
+        "after_unload_vmrss_kb": 102952
+      }
+    },
+    "temperature": {
+      "value": {
+        "battery_start_c": 32.2,
+        "battery_end_c": 41.3,
+        "cpu_max_observed_c": 98.3
+      },
+      "unit": "C",
+      "definition": "Battery temperature (dumpsys battery) and peak Snapdragon 888 CPU thermal zone (thermal_zone22-33) across 1 warmup + 3 measured runs",
+      "source": "measured_hardware",
+      "status": "measured"
+    },
+    "long_session_stability": {
+      "value": null,
+      "unit": "turns/min",
+      "definition": "10-turn / 10-minute continuous session stability",
+      "source": null,
+      "status": "not_measured",
+      "reason": "Deferred to BASE-001/FUNC-002 with canonical Q3_gud-LCO; this A/B campaign executed 17 multi-turn 4-iter blocks (~4 min each) with 0 LMK under RAM-guarded defaults and caught lmkd SIGKILL on C2b."
+    },
+    "quality_determinism": {
+      "value": "PASS (Q1 exact='703 alpha beta gamma delta epsilon zeta eta theta'; P1 SHA-256 prefix 896be1e8e250ee8c identical across all 39 non-repacked runs C0..C3 including n_ctx=4096)",
+      "unit": "exact_match",
+      "definition": "Deterministic Q1 arithmetic/ordering check + SHA-256 invariance of 128-token P1 output at seed=42, temperature=0.0",
+      "source": "measured_hardware",
+      "status": "measured"
+    },
+    "background_emui_behavior": {
+      "value": "Partial observation (mWakefulness=Dozing DVFS clamp measured at 2.05x slowdown: A78=710 MHz, X1=845 MHz in /foreground); full FGS/notification cancellation deferred to FUNC-002",
+      "unit": "ratio",
+      "definition": "EMUI screen-off power throttling observed during C3_6T_default_emui_dozing vs C3_6T_default Awake",
+      "source": "measured_hardware",
+      "status": "partial"
+    }
+  },
+  "ablation_conditions": {
+    "C0_baseline_pre_full": {
+      "id": "C0_baseline_pre_full",
+      "description": "Untouched lab APK (63081cd2...), armv8-a baseline, 4T/4B, default, noExtraBufts=true, n_ctx=2048 (pre-stayon, thermal ramp to 43.0 C)",
+      "timestamp_utc": "2026-12-05T01:25:55.855422+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 437.26,
+      "start_battery_temp_c": 35.4,
+      "end_battery_temp_c": 43.0,
+      "wakefulness": {
+        "start": null,
+        "end": null,
+        "max_cpu4_mhz": null,
+        "max_cpu7_mhz": null
+      },
+      "inspect_ms": null,
+      "load_ms": 5607.3,
+      "use_extra_bufts": "false",
+      "affinity_mode": null,
+      "affinity_applied": null,
+      "affinity_mask": null,
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 18907.1,
+        "prefill_tps": 6.188,
+        "ttft_ms": 22072,
+        "total_ms": 79475,
+        "decode_tps": 2.212,
+        "majflt": 27,
+        "minflt": 612197,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": null
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 22628.2,
+          "prefill_tps": 5.171,
+          "ttft_ms": 24328,
+          "total_ms": 79341,
+          "decode_tps": 2.309,
+          "majflt": 1025,
+          "minflt": 590117,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": null
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 20202.3,
+          "prefill_tps": 5.791,
+          "ttft_ms": 21474,
+          "total_ms": 75502,
+          "decode_tps": 2.351,
+          "majflt": 1884,
+          "minflt": 553786,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": null
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 47841.2,
+          "prefill_tps": 2.446,
+          "ttft_ms": 51339,
+          "total_ms": 178036,
+          "decode_tps": 1.002,
+          "majflt": 1614,
+          "minflt": 582819,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": null
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 5.171,
+        "min": 2.446,
+        "max": 5.791,
+        "values": [
+          5.171,
+          5.791,
+          2.446
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 24328,
+        "min": 21474,
+        "max": 51339,
+        "values": [
+          24328,
+          21474,
+          51339
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 2.309,
+        "min": 1.002,
+        "max": 2.351,
+        "values": [
+          2.309,
+          2.351,
+          1.002
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1614,
+        "min": 1025,
+        "max": 1884,
+        "values": [
+          1025,
+          1884,
+          1614
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4313464,
+        "sustained_median_pss_kb": 3587150.0,
+        "peak_other_mmap_pss_kb": 4088712,
+        "peak_native_heap_pss_kb": 173932,
+        "vmhwm_kb": 4290336,
+        "median_rss_anon_kb": 36992.0,
+        "median_rss_file_kb": 3592020.0,
+        "after_unload_vmrss_kb": 102496
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": "[QUALITY_Q1] cond=C0_baseline_ctx2048_full reason=Completed prompt_tok=49 out_tok=9 prefill_ms=10776.9 ttft_ms=12278 decode_tps=2.105 text=703 alpha beta gamma delta epsilon zeta eta theta",
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": -15.5,
+        "ttft_ms": 23.8,
+        "decode_tps": -39.2
+      }
+    },
+    "C0_baseline_pre_cool": {
+      "id": "C0_baseline_pre_cool",
+      "description": "Untouched lab APK (63081cd2...), armv8-a baseline, 4T/4B, default, noExtraBufts=true, n_ctx=2048 (cool start 30.6 C; run3 captured before logcat rotation)",
+      "timestamp_utc": "2026-12-05T01:06:41.439329+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 266.36,
+      "start_battery_temp_c": 30.6,
+      "end_battery_temp_c": 39.8,
+      "wakefulness": {
+        "start": null,
+        "end": null,
+        "max_cpu4_mhz": null,
+        "max_cpu7_mhz": null
+      },
+      "inspect_ms": null,
+      "load_ms": null,
+      "use_extra_bufts": null,
+      "affinity_mode": null,
+      "affinity_applied": null,
+      "affinity_mask": null,
+      "warmup": null,
+      "measured_runs": [
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 19647.2,
+          "prefill_tps": 5.955,
+          "ttft_ms": 20631,
+          "total_ms": 59005,
+          "decode_tps": 3.31,
+          "majflt": 1614,
+          "minflt": 407011,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": null
+        }
+      ],
+      "prefill_tps": {
+        "n": 1,
+        "median": 5.955,
+        "min": 5.955,
+        "max": 5.955,
+        "values": [
+          5.955
+        ]
+      },
+      "ttft_ms": {
+        "n": 1,
+        "median": 20631,
+        "min": 20631,
+        "max": 20631,
+        "values": [
+          20631
+        ]
+      },
+      "decode_tps": {
+        "n": 1,
+        "median": 3.31,
+        "min": 3.31,
+        "max": 3.31,
+        "values": [
+          3.31
+        ]
+      },
+      "majflt": {
+        "n": 1,
+        "median": 1614,
+        "min": 1614,
+        "max": 1614,
+        "values": [
+          1614
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4482831,
+        "sustained_median_pss_kb": 4242879,
+        "peak_other_mmap_pss_kb": 4257622,
+        "peak_native_heap_pss_kb": 174082,
+        "vmhwm_kb": 4432632,
+        "median_rss_anon_kb": 36084,
+        "median_rss_file_kb": 4168676,
+        "after_unload_vmrss_kb": 100048
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": -2.7,
+        "ttft_ms": 5.0,
+        "decode_tps": -12.8
+      }
+    },
+    "C0_repeat_baseline_awake": {
+      "id": "C0_repeat_baseline_awake",
+      "description": "Balanced A/B control (Awake): forced baseline armv8-a (DOTPROD=0, FP16_VA=0), 4T/4B, default, noExtraBufts=true, n_ctx=2048",
+      "timestamp_utc": "2026-12-05T04:27:02.847706+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 221.48,
+      "start_battery_temp_c": 41.2,
+      "end_battery_temp_c": 45.0,
+      "wakefulness": {
+        "start": "Awake",
+        "end": "Awake",
+        "max_cpu4_mhz": 2419,
+        "max_cpu7_mhz": 2841
+      },
+      "inspect_ms": 29,
+      "load_ms": 4892.3,
+      "use_extra_bufts": "false",
+      "affinity_mode": "default",
+      "affinity_applied": "false",
+      "affinity_mask": "0-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 17590.9,
+        "prefill_tps": 6.651,
+        "ttft_ms": 18222,
+        "total_ms": 53029,
+        "decode_tps": 3.649,
+        "majflt": 86,
+        "minflt": 365372,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "80.6->95.6"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 19117.9,
+          "prefill_tps": 6.12,
+          "ttft_ms": 19657,
+          "total_ms": 53570,
+          "decode_tps": 3.745,
+          "majflt": 1751,
+          "minflt": 294062,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "98.3->95.0"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 19015.7,
+          "prefill_tps": 6.153,
+          "ttft_ms": 19433,
+          "total_ms": 52872,
+          "decode_tps": 3.798,
+          "majflt": 1831,
+          "minflt": 264775,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.6->94.6"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 19313.1,
+          "prefill_tps": 6.058,
+          "ttft_ms": 19685,
+          "total_ms": 53010,
+          "decode_tps": 3.811,
+          "majflt": 1854,
+          "minflt": 255392,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "94.6->95.6"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 6.12,
+        "min": 6.058,
+        "max": 6.153,
+        "values": [
+          6.12,
+          6.153,
+          6.058
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 19657,
+        "min": 19433,
+        "max": 19685,
+        "values": [
+          19657,
+          19433,
+          19685
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 3.798,
+        "min": 3.745,
+        "max": 3.811,
+        "values": [
+          3.745,
+          3.798,
+          3.811
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1831,
+        "min": 1751,
+        "max": 1854,
+        "values": [
+          1751,
+          1831,
+          1854
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 5004849,
+        "sustained_median_pss_kb": 4698540,
+        "peak_other_mmap_pss_kb": 4898084,
+        "peak_native_heap_pss_kb": 172673,
+        "vmhwm_kb": 4955672,
+        "median_rss_anon_kb": 39348.0,
+        "median_rss_file_kb": 4542204.0,
+        "after_unload_vmrss_kb": 106312
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 0.0,
+        "ttft_ms": 0.0,
+        "decode_tps": 0.0
+      }
+    },
+    "C1_baseline_extrabufts_on": {
+      "id": "C1_baseline_extrabufts_on",
+      "description": "Untouched lab APK (63081cd2...), armv8-a baseline, 4T/4B, noExtraBufts=false (use_extra_bufts=1 -> 0 MiB CPU_REPACK; USB re-enum before run2)",
+      "timestamp_utc": "2026-12-05T01:31:54.833588+00:00",
+      "source": "measured_hardware",
+      "crashed": true,
+      "crash_reason": "USB re-enumeration at 44.2 C before run2",
+      "wall_s": 173.69,
+      "start_battery_temp_c": 42.7,
+      "end_battery_temp_c": null,
+      "wakefulness": {
+        "start": null,
+        "end": null,
+        "max_cpu4_mhz": null,
+        "max_cpu7_mhz": null
+      },
+      "inspect_ms": null,
+      "load_ms": null,
+      "use_extra_bufts": null,
+      "affinity_mode": null,
+      "affinity_applied": null,
+      "affinity_mask": null,
+      "warmup": null,
+      "measured_runs": [],
+      "prefill_tps": null,
+      "ttft_ms": null,
+      "decode_tps": null,
+      "majflt": null,
+      "memory": {
+        "peak_total_pss_kb": 4967585,
+        "sustained_median_pss_kb": 4743039,
+        "peak_other_mmap_pss_kb": 4742250,
+        "peak_native_heap_pss_kb": 173765,
+        "vmhwm_kb": null,
+        "median_rss_anon_kb": null,
+        "median_rss_file_kb": null,
+        "after_unload_vmrss_kb": null
+      },
+      "output_hashes_sha256_16": [],
+      "quality_q1_verbatim": null,
+      "notes": "use_extra_bufts=1 confirmed in logcat, yet CPU_Mapped=5900.34 MiB and 0 MiB CPU_REPACK (repack.cpp requires DOTPROD=1; KleidiAI only handles Q4_0/Q8_0). Live logcat prior to USB re-enumeration at 44.2 C recorded warmup 6.079/20158ms/3.847 and run1 6.077/19769ms/3.528 (hash 896be1e8e250ee8c).",
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": null,
+        "ttft_ms": null,
+        "decode_tps": null
+      }
+    },
+    "C2a_v82_4T_default": {
+      "id": "C2a_v82_4T_default",
+      "description": "v82 (DOTPROD=1, FP16_VA=1), 4T/4B, default, noExtraBufts=true, n_ctx=2048",
+      "timestamp_utc": "2026-12-05T02:59:23.169051+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 232.86,
+      "start_battery_temp_c": 28.9,
+      "end_battery_temp_c": 39.0,
+      "wakefulness": {
+        "start": null,
+        "end": null,
+        "max_cpu4_mhz": null,
+        "max_cpu7_mhz": null
+      },
+      "inspect_ms": 54,
+      "load_ms": 6101.8,
+      "use_extra_bufts": "false",
+      "affinity_mode": "default",
+      "affinity_applied": "false",
+      "affinity_mask": "0-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 16409.1,
+        "prefill_tps": 7.13,
+        "ttft_ms": 18119,
+        "total_ms": 54739,
+        "decode_tps": 3.468,
+        "majflt": 186,
+        "minflt": 511968,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "96.3->95.0"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 16541.3,
+          "prefill_tps": 7.073,
+          "ttft_ms": 17617,
+          "total_ms": 48163,
+          "decode_tps": 4.158,
+          "majflt": 1787,
+          "minflt": 345065,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->97.0"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 16955.4,
+          "prefill_tps": 6.9,
+          "ttft_ms": 18032,
+          "total_ms": 52753,
+          "decode_tps": 3.658,
+          "majflt": 1579,
+          "minflt": 423567,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "96.0->95.0"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 16756.1,
+          "prefill_tps": 6.983,
+          "ttft_ms": 17271,
+          "total_ms": 49880,
+          "decode_tps": 3.895,
+          "majflt": 2182,
+          "minflt": 334720,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->95.0"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 6.983,
+        "min": 6.9,
+        "max": 7.073,
+        "values": [
+          7.073,
+          6.9,
+          6.983
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 17617,
+        "min": 17271,
+        "max": 18032,
+        "values": [
+          17617,
+          18032,
+          17271
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 3.895,
+        "min": 3.658,
+        "max": 4.158,
+        "values": [
+          4.158,
+          3.658,
+          3.895
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1787,
+        "min": 1579,
+        "max": 2182,
+        "values": [
+          1787,
+          1579,
+          2182
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4788008,
+        "sustained_median_pss_kb": 4378988,
+        "peak_other_mmap_pss_kb": 4565918,
+        "peak_native_heap_pss_kb": 173743,
+        "vmhwm_kb": 4750696,
+        "median_rss_anon_kb": 37228.0,
+        "median_rss_file_kb": 4289778.0,
+        "after_unload_vmrss_kb": 103808
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": "[QUALITY_Q1] cond=C2a_v82_noextrabufts_true_4T reason=Completed prompt_tok=49 out_tok=9 prefill_ms=10741.9 prefill_tps=4.562 ttft_ms=12783 decode_tps=1.973 text=703 alpha beta gamma delta epsilon zeta eta theta",
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 14.1,
+        "ttft_ms": -10.4,
+        "decode_tps": 2.6
+      }
+    },
+    "C2b_v82_4T_repack_on": {
+      "id": "C2b_v82_4T_repack_on",
+      "description": "v82 (DOTPROD=1, FP16_VA=1), 4T/4B, default, noExtraBufts=false (745.92 MiB CPU_REPACK -> lmkd SIGKILL on run3)",
+      "timestamp_utc": "2026-12-05T03:05:37.445207+00:00",
+      "source": "measured_hardware",
+      "crashed": true,
+      "crash_reason": "lmkd SIGKILL (status=9) on run3 due to +746 MiB anonymous CPU_REPACK RAM",
+      "wall_s": 186.44,
+      "start_battery_temp_c": 37.1,
+      "end_battery_temp_c": 42.4,
+      "wakefulness": {
+        "start": null,
+        "end": null,
+        "max_cpu4_mhz": null,
+        "max_cpu7_mhz": null
+      },
+      "inspect_ms": 32,
+      "load_ms": 7405.8,
+      "use_extra_bufts": "true",
+      "affinity_mode": "default",
+      "affinity_applied": "false",
+      "affinity_mask": "0-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 13444.5,
+        "prefill_tps": 8.702,
+        "ttft_ms": 14267,
+        "total_ms": 45750,
+        "decode_tps": 4.034,
+        "majflt": 3,
+        "minflt": 372787,
+        "text_sha256_16": "3c73ee3e89a9edd0",
+        "cpu_max_c": "94.6->95.0"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 14312.3,
+          "prefill_tps": 8.175,
+          "ttft_ms": 14974,
+          "total_ms": 42812,
+          "decode_tps": 4.562,
+          "majflt": 12,
+          "minflt": 269499,
+          "text_sha256_16": "3c73ee3e89a9edd0",
+          "cpu_max_c": "95.0->95.3"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 13896.5,
+          "prefill_tps": 8.419,
+          "ttft_ms": 14213,
+          "total_ms": 41852,
+          "decode_tps": 4.595,
+          "majflt": 244,
+          "minflt": 218686,
+          "text_sha256_16": "3c73ee3e89a9edd0",
+          "cpu_max_c": "96.6->95.0"
+        }
+      ],
+      "prefill_tps": {
+        "n": 2,
+        "median": 8.297,
+        "min": 8.175,
+        "max": 8.419,
+        "values": [
+          8.175,
+          8.419
+        ]
+      },
+      "ttft_ms": {
+        "n": 2,
+        "median": 14593.5,
+        "min": 14213,
+        "max": 14974,
+        "values": [
+          14974,
+          14213
+        ]
+      },
+      "decode_tps": {
+        "n": 2,
+        "median": 4.579,
+        "min": 4.562,
+        "max": 4.595,
+        "values": [
+          4.562,
+          4.595
+        ]
+      },
+      "majflt": {
+        "n": 2,
+        "median": 128.0,
+        "min": 12,
+        "max": 244,
+        "values": [
+          12,
+          244
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4969234,
+        "sustained_median_pss_kb": 4585999,
+        "peak_other_mmap_pss_kb": 4238288,
+        "peak_native_heap_pss_kb": 936865,
+        "vmhwm_kb": 4922580,
+        "median_rss_anon_kb": 872464,
+        "median_rss_file_kb": 3812496,
+        "after_unload_vmrss_kb": null
+      },
+      "output_hashes_sha256_16": [
+        "3c73ee3e89a9edd0"
+      ],
+      "quality_q1_verbatim": "[QUALITY_Q1] cond=C2b_v82_auto_repack_4T reason=Completed prompt_tok=49 out_tok=9 prefill_ms=8528.2 prefill_tps=5.746 ttft_ms=9613 decode_tps=2.432 text=703 alpha beta gamma delta epsilon zeta eta theta",
+      "notes": "CPU_REPACK repacked 745.92 MiB (Q6_K/Q4_K/Q5_K) into non-reclaimable anonymous RAM (RssAnon rose from 37 MiB to 852-928 MiB; Peak NativeHeap 936,865 kB), triggering Android lmkd SIGKILL (status=9) during run3.",
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 35.6,
+        "ttft_ms": -25.8,
+        "decode_tps": 20.6
+      }
+    },
+    "C3_2T_default": {
+      "id": "C3_2T_default",
+      "description": "v82, 2T/2B, default, noExtraBufts=true, n_ctx=2048",
+      "timestamp_utc": "2026-12-05T03:27:00.594196+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 334.92,
+      "start_battery_temp_c": 34.9,
+      "end_battery_temp_c": 39.3,
+      "wakefulness": {
+        "start": null,
+        "end": null,
+        "max_cpu4_mhz": null,
+        "max_cpu7_mhz": null
+      },
+      "inspect_ms": 31,
+      "load_ms": 6179.2,
+      "use_extra_bufts": "false",
+      "affinity_mode": "default",
+      "affinity_applied": "false",
+      "affinity_mask": "0-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 20990.5,
+        "prefill_tps": 5.574,
+        "ttft_ms": 22707,
+        "total_ms": 97371,
+        "decode_tps": 1.701,
+        "majflt": 146,
+        "minflt": 475241,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "65.2->56.8"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 58544.6,
+          "prefill_tps": 1.998,
+          "ttft_ms": 60186,
+          "total_ms": 106645,
+          "decode_tps": 2.734,
+          "majflt": 388,
+          "minflt": 379910,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "57.2->91.6"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 22164.8,
+          "prefill_tps": 5.279,
+          "ttft_ms": 22970,
+          "total_ms": 61694,
+          "decode_tps": 3.28,
+          "majflt": 464,
+          "minflt": 289890,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "101.7->95.0"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 22981.2,
+          "prefill_tps": 5.091,
+          "ttft_ms": 23989,
+          "total_ms": 59673,
+          "decode_tps": 3.559,
+          "majflt": 594,
+          "minflt": 265694,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "94.6->101.7"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 5.091,
+        "min": 1.998,
+        "max": 5.279,
+        "values": [
+          1.998,
+          5.279,
+          5.091
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 23989,
+        "min": 22970,
+        "max": 60186,
+        "values": [
+          60186,
+          22970,
+          23989
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 3.28,
+        "min": 2.734,
+        "max": 3.559,
+        "values": [
+          2.734,
+          3.28,
+          3.559
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 464,
+        "min": 388,
+        "max": 594,
+        "values": [
+          388,
+          464,
+          594
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4810616,
+        "sustained_median_pss_kb": 4195093.0,
+        "peak_other_mmap_pss_kb": 4587694,
+        "peak_native_heap_pss_kb": 171923,
+        "vmhwm_kb": 4782132,
+        "median_rss_anon_kb": 37674.0,
+        "median_rss_file_kb": 4345962.0,
+        "after_unload_vmrss_kb": 102584
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": -16.8,
+        "ttft_ms": 22.0,
+        "decode_tps": -13.6
+      }
+    },
+    "C3_3T_default": {
+      "id": "C3_3T_default",
+      "description": "v82, 3T/3B, default, noExtraBufts=true, n_ctx=2048",
+      "timestamp_utc": "2026-12-05T03:32:03.461905+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 207.95,
+      "start_battery_temp_c": 36.6,
+      "end_battery_temp_c": 42.0,
+      "wakefulness": {
+        "start": null,
+        "end": null,
+        "max_cpu4_mhz": null,
+        "max_cpu7_mhz": null
+      },
+      "inspect_ms": 30,
+      "load_ms": 5658.8,
+      "use_extra_bufts": "false",
+      "affinity_mode": "default",
+      "affinity_applied": "false",
+      "affinity_mask": "0-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 18372.9,
+        "prefill_tps": 6.368,
+        "ttft_ms": 20299,
+        "total_ms": 54339,
+        "decode_tps": 3.731,
+        "majflt": 104,
+        "minflt": 441582,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "78.2->94.6"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 18466.4,
+          "prefill_tps": 6.336,
+          "ttft_ms": 18892,
+          "total_ms": 48838,
+          "decode_tps": 4.241,
+          "majflt": 1222,
+          "minflt": 276398,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "94.3->95.6"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 18315.7,
+          "prefill_tps": 6.388,
+          "ttft_ms": 18656,
+          "total_ms": 46997,
+          "decode_tps": 4.481,
+          "majflt": 1293,
+          "minflt": 224432,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->96.0"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 18749.6,
+          "prefill_tps": 6.24,
+          "ttft_ms": 19392,
+          "total_ms": 48761,
+          "decode_tps": 4.324,
+          "majflt": 1729,
+          "minflt": 251144,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "96.0->99.3"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 6.336,
+        "min": 6.24,
+        "max": 6.388,
+        "values": [
+          6.336,
+          6.388,
+          6.24
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 18892,
+        "min": 18656,
+        "max": 19392,
+        "values": [
+          18892,
+          18656,
+          19392
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 4.324,
+        "min": 4.241,
+        "max": 4.481,
+        "values": [
+          4.241,
+          4.481,
+          4.324
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1293,
+        "min": 1222,
+        "max": 1729,
+        "values": [
+          1222,
+          1293,
+          1729
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4925818,
+        "sustained_median_pss_kb": 4693845.5,
+        "peak_other_mmap_pss_kb": 4702339,
+        "peak_native_heap_pss_kb": 172526,
+        "vmhwm_kb": 4877744,
+        "median_rss_anon_kb": 37570.0,
+        "median_rss_file_kb": 4559560.0,
+        "after_unload_vmrss_kb": 104844
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 3.5,
+        "ttft_ms": -3.9,
+        "decode_tps": 13.8
+      }
+    },
+    "C3_3T_bigprime": {
+      "id": "C3_3T_bigprime",
+      "description": "v82, 3T/3B, BIG_PRIME (cpu4-7), noExtraBufts=true, n_ctx=2048",
+      "timestamp_utc": "2026-12-05T04:11:46.293299+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 200.58,
+      "start_battery_temp_c": 39.6,
+      "end_battery_temp_c": 43.3,
+      "wakefulness": {
+        "start": "Awake",
+        "end": "Awake",
+        "max_cpu4_mhz": 2419,
+        "max_cpu7_mhz": 2841
+      },
+      "inspect_ms": 36,
+      "load_ms": 5075.7,
+      "use_extra_bufts": "false",
+      "affinity_mode": "big_prime",
+      "affinity_applied": "true",
+      "affinity_mask": "4-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 17396.4,
+        "prefill_tps": 6.726,
+        "ttft_ms": 17967,
+        "total_ms": 47242,
+        "decode_tps": 4.338,
+        "majflt": 136,
+        "minflt": 320705,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "71.2->96.6"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 18512.0,
+          "prefill_tps": 6.32,
+          "ttft_ms": 19077,
+          "total_ms": 48402,
+          "decode_tps": 4.331,
+          "majflt": 1442,
+          "minflt": 258871,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "96.3->94.6"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 18465.0,
+          "prefill_tps": 6.336,
+          "ttft_ms": 18892,
+          "total_ms": 48188,
+          "decode_tps": 4.335,
+          "majflt": 1636,
+          "minflt": 227531,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->95.3"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 18686.6,
+          "prefill_tps": 6.261,
+          "ttft_ms": 19031,
+          "total_ms": 48054,
+          "decode_tps": 4.376,
+          "majflt": 1526,
+          "minflt": 221098,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "102.3->98.3"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 6.32,
+        "min": 6.261,
+        "max": 6.336,
+        "values": [
+          6.32,
+          6.336,
+          6.261
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 19031,
+        "min": 18892,
+        "max": 19077,
+        "values": [
+          19077,
+          18892,
+          19031
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 4.335,
+        "min": 4.331,
+        "max": 4.376,
+        "values": [
+          4.331,
+          4.335,
+          4.376
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1526,
+        "min": 1442,
+        "max": 1636,
+        "values": [
+          1442,
+          1636,
+          1526
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4923458,
+        "sustained_median_pss_kb": 4721514,
+        "peak_other_mmap_pss_kb": 4699048,
+        "peak_native_heap_pss_kb": 171007,
+        "vmhwm_kb": 4942532,
+        "median_rss_anon_kb": 39674.0,
+        "median_rss_file_kb": 4523890.0,
+        "after_unload_vmrss_kb": 105592
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 3.3,
+        "ttft_ms": -3.2,
+        "decode_tps": 14.1
+      }
+    },
+    "C3_3T_4B_bigprime": {
+      "id": "C3_3T_4B_bigprime",
+      "description": "v82, 3T decode / 4B prefill, BIG_PRIME (cpu4-7), noExtraBufts=true, n_ctx=2048",
+      "timestamp_utc": "2026-12-05T04:16:54.181938+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 197.41,
+      "start_battery_temp_c": 39.5,
+      "end_battery_temp_c": 43.3,
+      "wakefulness": {
+        "start": "Awake",
+        "end": "Awake",
+        "max_cpu4_mhz": 2419,
+        "max_cpu7_mhz": 2841
+      },
+      "inspect_ms": 32,
+      "load_ms": 5047.6,
+      "use_extra_bufts": "false",
+      "affinity_mode": "big_prime",
+      "affinity_applied": "true",
+      "affinity_mask": "4-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 15365.1,
+        "prefill_tps": 7.615,
+        "ttft_ms": 15873,
+        "total_ms": 45646,
+        "decode_tps": 4.266,
+        "majflt": 122,
+        "minflt": 349935,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "72.6->101.3"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 16549.6,
+          "prefill_tps": 7.07,
+          "ttft_ms": 17329,
+          "total_ms": 47769,
+          "decode_tps": 4.172,
+          "majflt": 1748,
+          "minflt": 300254,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "97.3->99.0"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 16342.3,
+          "prefill_tps": 7.159,
+          "ttft_ms": 17123,
+          "total_ms": 47484,
+          "decode_tps": 4.183,
+          "majflt": 1805,
+          "minflt": 294241,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "98.6->95.6"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 16745.6,
+          "prefill_tps": 6.987,
+          "ttft_ms": 17584,
+          "total_ms": 47554,
+          "decode_tps": 4.238,
+          "majflt": 1721,
+          "minflt": 290283,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.3->100.3"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 7.07,
+        "min": 6.987,
+        "max": 7.159,
+        "values": [
+          7.07,
+          7.159,
+          6.987
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 17329,
+        "min": 17123,
+        "max": 17584,
+        "values": [
+          17329,
+          17123,
+          17584
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 4.183,
+        "min": 4.172,
+        "max": 4.238,
+        "values": [
+          4.172,
+          4.183,
+          4.238
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1748,
+        "min": 1721,
+        "max": 1805,
+        "values": [
+          1748,
+          1805,
+          1721
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4856055,
+        "sustained_median_pss_kb": 4666388.5,
+        "peak_other_mmap_pss_kb": 4744149,
+        "peak_native_heap_pss_kb": 172317,
+        "vmhwm_kb": 4950312,
+        "median_rss_anon_kb": 38798.0,
+        "median_rss_file_kb": 4511194.0,
+        "after_unload_vmrss_kb": 104924
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 15.5,
+        "ttft_ms": -11.8,
+        "decode_tps": 10.1
+      }
+    },
+    "C3_4T_bigprime": {
+      "id": "C3_4T_bigprime",
+      "description": "v82, 4T/4B, BIG_PRIME (cpu4-7), noExtraBufts=true, n_ctx=2048 (Pareto winner, cool/mid thermal)",
+      "timestamp_utc": "2026-12-05T03:16:15.274119+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 192.11,
+      "start_battery_temp_c": 34.9,
+      "end_battery_temp_c": 40.0,
+      "wakefulness": {
+        "start": null,
+        "end": null,
+        "max_cpu4_mhz": null,
+        "max_cpu7_mhz": null
+      },
+      "inspect_ms": 32,
+      "load_ms": 5588.6,
+      "use_extra_bufts": "false",
+      "affinity_mode": "big_prime",
+      "affinity_applied": "true",
+      "affinity_mask": "4-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 14704.4,
+        "prefill_tps": 7.957,
+        "ttft_ms": 15742,
+        "total_ms": 46724,
+        "decode_tps": 4.099,
+        "majflt": 129,
+        "minflt": 489304,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "70.2->96.3"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 15650.2,
+          "prefill_tps": 7.476,
+          "ttft_ms": 16457,
+          "total_ms": 43845,
+          "decode_tps": 4.637,
+          "majflt": 2072,
+          "minflt": 310145,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.6->95.3"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 16015.5,
+          "prefill_tps": 7.305,
+          "ttft_ms": 16641,
+          "total_ms": 44966,
+          "decode_tps": 4.484,
+          "majflt": 1957,
+          "minflt": 303679,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "96.3->97.0"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 16449.9,
+          "prefill_tps": 7.113,
+          "ttft_ms": 17236,
+          "total_ms": 47158,
+          "decode_tps": 4.244,
+          "majflt": 1780,
+          "minflt": 324819,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->95.3"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 7.305,
+        "min": 7.113,
+        "max": 7.476,
+        "values": [
+          7.476,
+          7.305,
+          7.113
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 16641,
+        "min": 16457,
+        "max": 17236,
+        "values": [
+          16457,
+          16641,
+          17236
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 4.484,
+        "min": 4.244,
+        "max": 4.637,
+        "values": [
+          4.637,
+          4.484,
+          4.244
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1957,
+        "min": 1780,
+        "max": 2072,
+        "values": [
+          2072,
+          1957,
+          1780
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4948415,
+        "sustained_median_pss_kb": 4749393.5,
+        "peak_other_mmap_pss_kb": 4724542,
+        "peak_native_heap_pss_kb": 171873,
+        "vmhwm_kb": 4885116,
+        "median_rss_anon_kb": 38858.0,
+        "median_rss_file_kb": 4651916.0,
+        "after_unload_vmrss_kb": 105896
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 19.4,
+        "ttft_ms": -15.3,
+        "decode_tps": 18.1
+      }
+    },
+    "C3_promoted_auto_4T_bigprime": {
+      "id": "C3_promoted_auto_4T_bigprime",
+      "description": "Final promoted APK (4cd0e083...), v82, 4T/4B, affinity=auto (BIG_PRIME 4-7), noExtraBufts=auto (RAM-guarded OFF), n_ctx=2048, Q1+P1",
+      "timestamp_utc": "2026-12-05T05:09:10.376168+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 229.88,
+      "start_battery_temp_c": 32.2,
+      "end_battery_temp_c": 41.3,
+      "wakefulness": {
+        "start": "Awake",
+        "end": "Awake",
+        "max_cpu4_mhz": 2419,
+        "max_cpu7_mhz": 2841
+      },
+      "inspect_ms": 28,
+      "load_ms": 5351.2,
+      "use_extra_bufts": "false",
+      "affinity_mode": "big_prime",
+      "affinity_applied": "true",
+      "affinity_mask": "4-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 15584.0,
+        "prefill_tps": 7.508,
+        "ttft_ms": 16771,
+        "total_ms": 50427,
+        "decode_tps": 3.773,
+        "majflt": 12,
+        "minflt": 416879,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "95.0->94.6"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 16414.3,
+          "prefill_tps": 7.128,
+          "ttft_ms": 17412,
+          "total_ms": 55359,
+          "decode_tps": 3.347,
+          "majflt": 1725,
+          "minflt": 429291,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "98.3->94.3"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17297.5,
+          "prefill_tps": 6.764,
+          "ttft_ms": 18341,
+          "total_ms": 50942,
+          "decode_tps": 3.896,
+          "majflt": 1750,
+          "minflt": 381383,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->94.6"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 16868.1,
+          "prefill_tps": 6.936,
+          "ttft_ms": 17892,
+          "total_ms": 50517,
+          "decode_tps": 3.893,
+          "majflt": 2122,
+          "minflt": 366406,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.3->95.0"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 6.936,
+        "min": 6.764,
+        "max": 7.128,
+        "values": [
+          7.128,
+          6.764,
+          6.936
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 17892,
+        "min": 17412,
+        "max": 18341,
+        "values": [
+          17412,
+          18341,
+          17892
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 3.893,
+        "min": 3.347,
+        "max": 3.896,
+        "values": [
+          3.347,
+          3.896,
+          3.893
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1750,
+        "min": 1725,
+        "max": 2122,
+        "values": [
+          1725,
+          1750,
+          2122
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4772734,
+        "sustained_median_pss_kb": 4378419,
+        "peak_other_mmap_pss_kb": 4549342,
+        "peak_native_heap_pss_kb": 173447,
+        "vmhwm_kb": 4724808,
+        "median_rss_anon_kb": 37364.0,
+        "median_rss_file_kb": 4422406.0,
+        "after_unload_vmrss_kb": 102952
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": "[QUALITY_Q1] cond=C3_promoted_auto_4T_bigprime reason=Completed prompt_tok=49 out_tok=9 prefill_ms=9188.6 prefill_tps=5.333 ttft_ms=10594 decode_tps=2.645 text=703 alpha beta gamma delta epsilon zeta eta theta",
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 13.3,
+        "ttft_ms": -9.0,
+        "decode_tps": 2.5
+      }
+    },
+    "C3_4T_6B_default": {
+      "id": "C3_4T_6B_default",
+      "description": "v82, 4T decode / 6B prefill, default, noExtraBufts=true, n_ctx=2048",
+      "timestamp_utc": "2026-12-05T04:21:46.528745+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 197.56,
+      "start_battery_temp_c": 42.9,
+      "end_battery_temp_c": 44.3,
+      "wakefulness": {
+        "start": "Awake",
+        "end": "Awake",
+        "max_cpu4_mhz": 2419,
+        "max_cpu7_mhz": 2841
+      },
+      "inspect_ms": 33,
+      "load_ms": 5139.2,
+      "use_extra_bufts": "false",
+      "affinity_mode": "default",
+      "affinity_applied": "false",
+      "affinity_mask": "0-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 15957.4,
+        "prefill_tps": 7.332,
+        "ttft_ms": 16652,
+        "total_ms": 46641,
+        "decode_tps": 4.235,
+        "majflt": 116,
+        "minflt": 396149,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "82.6->96.0"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17225.2,
+          "prefill_tps": 6.792,
+          "ttft_ms": 17881,
+          "total_ms": 47896,
+          "decode_tps": 4.231,
+          "majflt": 2142,
+          "minflt": 313843,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.3->95.3"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17130.5,
+          "prefill_tps": 6.83,
+          "ttft_ms": 17520,
+          "total_ms": 46964,
+          "decode_tps": 4.313,
+          "majflt": 2776,
+          "minflt": 279773,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "98.0->95.0"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17329.4,
+          "prefill_tps": 6.752,
+          "ttft_ms": 17667,
+          "total_ms": 47118,
+          "decode_tps": 4.312,
+          "majflt": 2094,
+          "minflt": 270256,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->95.3"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 6.792,
+        "min": 6.752,
+        "max": 6.83,
+        "values": [
+          6.792,
+          6.83,
+          6.752
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 17667,
+        "min": 17520,
+        "max": 17881,
+        "values": [
+          17881,
+          17520,
+          17667
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 4.312,
+        "min": 4.231,
+        "max": 4.313,
+        "values": [
+          4.231,
+          4.313,
+          4.312
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 2142,
+        "min": 2094,
+        "max": 2776,
+        "values": [
+          2142,
+          2776,
+          2094
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4880753,
+        "sustained_median_pss_kb": 4715864.0,
+        "peak_other_mmap_pss_kb": 4758371,
+        "peak_native_heap_pss_kb": 172611,
+        "vmhwm_kb": 4967392,
+        "median_rss_anon_kb": 39462.0,
+        "median_rss_file_kb": 4522290.0,
+        "after_unload_vmrss_kb": 105288
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 11.0,
+        "ttft_ms": -10.1,
+        "decode_tps": 13.5
+      }
+    },
+    "C3_6T_default": {
+      "id": "C3_6T_default",
+      "description": "v82, 6T/6B, default, noExtraBufts=true, n_ctx=2048 (Awake, 2 threads spill onto A55)",
+      "timestamp_utc": "2026-12-05T04:00:42.445619+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 259.84,
+      "start_battery_temp_c": 31.0,
+      "end_battery_temp_c": 39.8,
+      "wakefulness": {
+        "start": "Awake",
+        "end": "Awake",
+        "max_cpu4_mhz": 2419,
+        "max_cpu7_mhz": 2841
+      },
+      "inspect_ms": 24,
+      "load_ms": 4469.3,
+      "use_extra_bufts": "false",
+      "affinity_mode": "default",
+      "affinity_applied": "false",
+      "affinity_mask": "0-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 15668.5,
+        "prefill_tps": 7.467,
+        "ttft_ms": 17105,
+        "total_ms": 62364,
+        "decode_tps": 2.806,
+        "majflt": 33,
+        "minflt": 573821,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "71.9->95.0"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17923.5,
+          "prefill_tps": 6.528,
+          "ttft_ms": 19218,
+          "total_ms": 68948,
+          "decode_tps": 2.554,
+          "majflt": 1150,
+          "minflt": 567409,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.6->96.3"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17063.2,
+          "prefill_tps": 6.857,
+          "ttft_ms": 18059,
+          "total_ms": 60301,
+          "decode_tps": 3.006,
+          "majflt": 1646,
+          "minflt": 399699,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.6->95.0"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17358.2,
+          "prefill_tps": 6.74,
+          "ttft_ms": 18829,
+          "total_ms": 60349,
+          "decode_tps": 3.059,
+          "majflt": 1374,
+          "minflt": 409212,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->94.6"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 6.74,
+        "min": 6.528,
+        "max": 6.857,
+        "values": [
+          6.528,
+          6.857,
+          6.74
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 18829,
+        "min": 18059,
+        "max": 19218,
+        "values": [
+          19218,
+          18059,
+          18829
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 3.006,
+        "min": 2.554,
+        "max": 3.059,
+        "values": [
+          2.554,
+          3.006,
+          3.059
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1374,
+        "min": 1150,
+        "max": 1646,
+        "values": [
+          1150,
+          1646,
+          1374
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4735992,
+        "sustained_median_pss_kb": 4404642.0,
+        "peak_other_mmap_pss_kb": 4499995,
+        "peak_native_heap_pss_kb": 175604,
+        "vmhwm_kb": 4706632,
+        "median_rss_anon_kb": 44754.0,
+        "median_rss_file_kb": 4367798.0,
+        "after_unload_vmrss_kb": 130480
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 10.1,
+        "ttft_ms": -4.2,
+        "decode_tps": -20.9
+      }
+    },
+    "C3_6T_default_emui_dozing": {
+      "id": "C3_6T_default_emui_dozing",
+      "description": "EMUI screen-off observation (mWakefulness=Dozing): A78 clamped to 710 MHz, X1 to 845 MHz -> 2.05x slowdown",
+      "timestamp_utc": "2026-12-05T03:43:31.629028+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 516.22,
+      "start_battery_temp_c": 37.6,
+      "end_battery_temp_c": 35.9,
+      "wakefulness": {
+        "start": null,
+        "end": null,
+        "max_cpu4_mhz": null,
+        "max_cpu7_mhz": null
+      },
+      "inspect_ms": 100,
+      "load_ms": 8500.2,
+      "use_extra_bufts": "false",
+      "affinity_mode": "default",
+      "affinity_applied": "false",
+      "affinity_mask": "0-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 36893.9,
+        "prefill_tps": 3.171,
+        "ttft_ms": 38710,
+        "total_ms": 134442,
+        "decode_tps": 1.327,
+        "majflt": 103,
+        "minflt": 550874,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "52.8->56.2"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 34586.6,
+          "prefill_tps": 3.383,
+          "ttft_ms": 35866,
+          "total_ms": 122510,
+          "decode_tps": 1.466,
+          "majflt": 1646,
+          "minflt": 322953,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "55.8->54.8"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 35199.7,
+          "prefill_tps": 3.324,
+          "ttft_ms": 36075,
+          "total_ms": 121389,
+          "decode_tps": 1.489,
+          "majflt": 1728,
+          "minflt": 307836,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "54.8->53.8"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 35318.9,
+          "prefill_tps": 3.313,
+          "ttft_ms": 36187,
+          "total_ms": 124353,
+          "decode_tps": 1.44,
+          "majflt": 1471,
+          "minflt": 306750,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "53.8->53.5"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 3.324,
+        "min": 3.313,
+        "max": 3.383,
+        "values": [
+          3.383,
+          3.324,
+          3.313
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 36075,
+        "min": 35866,
+        "max": 36187,
+        "values": [
+          35866,
+          36075,
+          36187
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 1.466,
+        "min": 1.44,
+        "max": 1.489,
+        "values": [
+          1.466,
+          1.489,
+          1.44
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1646,
+        "min": 1471,
+        "max": 1728,
+        "values": [
+          1646,
+          1728,
+          1471
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4864563,
+        "sustained_median_pss_kb": 4599907,
+        "peak_other_mmap_pss_kb": 4640595,
+        "peak_native_heap_pss_kb": 171015,
+        "vmhwm_kb": 4804048,
+        "median_rss_anon_kb": 38566.0,
+        "median_rss_file_kb": 4528384.0,
+        "after_unload_vmrss_kb": 95388
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": -45.7,
+        "ttft_ms": 83.5,
+        "decode_tps": -61.4
+      }
+    },
+    "C3_8T_default": {
+      "id": "C3_8T_default",
+      "description": "v82, 8T/8B, default, noExtraBufts=true, n_ctx=2048 (Awake, 4 threads spill onto A55)",
+      "timestamp_utc": "2026-12-05T04:06:50.556538+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 319.03,
+      "start_battery_temp_c": 38.4,
+      "end_battery_temp_c": 43.1,
+      "wakefulness": {
+        "start": "Awake",
+        "end": "Awake",
+        "max_cpu4_mhz": 2419,
+        "max_cpu7_mhz": 2841
+      },
+      "inspect_ms": 30,
+      "load_ms": 5300.7,
+      "use_extra_bufts": "false",
+      "affinity_mode": "default",
+      "affinity_applied": "false",
+      "affinity_mask": "0-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 16925.3,
+        "prefill_tps": 6.913,
+        "ttft_ms": 17571,
+        "total_ms": 76768,
+        "decode_tps": 2.145,
+        "majflt": 6,
+        "minflt": 480440,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "79.2->95.3"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17479.7,
+          "prefill_tps": 6.693,
+          "ttft_ms": 18531,
+          "total_ms": 76719,
+          "decode_tps": 2.183,
+          "majflt": 1777,
+          "minflt": 359486,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->94.6"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17844.2,
+          "prefill_tps": 6.557,
+          "ttft_ms": 18591,
+          "total_ms": 78648,
+          "decode_tps": 2.115,
+          "majflt": 2033,
+          "minflt": 366539,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->96.0"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 18288.5,
+          "prefill_tps": 6.397,
+          "ttft_ms": 19049,
+          "total_ms": 77744,
+          "decode_tps": 2.164,
+          "majflt": 2056,
+          "minflt": 362690,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->94.6"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 6.557,
+        "min": 6.397,
+        "max": 6.693,
+        "values": [
+          6.693,
+          6.557,
+          6.397
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 18591,
+        "min": 18531,
+        "max": 19049,
+        "values": [
+          18531,
+          18591,
+          19049
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 2.164,
+        "min": 2.115,
+        "max": 2.183,
+        "values": [
+          2.183,
+          2.115,
+          2.164
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 2033,
+        "min": 1777,
+        "max": 2056,
+        "values": [
+          1777,
+          2033,
+          2056
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4839379,
+        "sustained_median_pss_kb": 4627482,
+        "peak_other_mmap_pss_kb": 4718876,
+        "peak_native_heap_pss_kb": 172555,
+        "vmhwm_kb": 4936664,
+        "median_rss_anon_kb": 41344.0,
+        "median_rss_file_kb": 4458064.0,
+        "after_unload_vmrss_kb": 105716
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 7.1,
+        "ttft_ms": -5.4,
+        "decode_tps": -43.0
+      }
+    },
+    "C3_4T_bigprime_ctx4096": {
+      "id": "C3_4T_bigprime_ctx4096",
+      "description": "v82, 4T/4B, BIG_PRIME (cpu4-7), noExtraBufts=true, n_ctx=4096 (hot start 43.5 -> 45.7 C)",
+      "timestamp_utc": "2026-12-05T04:32:09.241220+00:00",
+      "source": "measured_hardware",
+      "crashed": false,
+      "crash_reason": null,
+      "wall_s": 211.16,
+      "start_battery_temp_c": 43.5,
+      "end_battery_temp_c": 45.7,
+      "wakefulness": {
+        "start": "Awake",
+        "end": "Awake",
+        "max_cpu4_mhz": 2419,
+        "max_cpu7_mhz": 2841
+      },
+      "inspect_ms": 36,
+      "load_ms": 4973.3,
+      "use_extra_bufts": "false",
+      "affinity_mode": "big_prime",
+      "affinity_applied": "true",
+      "affinity_mask": "4-7",
+      "warmup": {
+        "iter": "warmup",
+        "prompt_tok": 117,
+        "out_tok": 128,
+        "prefill_ms": 15389.9,
+        "prefill_tps": 7.602,
+        "ttft_ms": 16047,
+        "total_ms": 51824,
+        "decode_tps": 3.55,
+        "majflt": 13,
+        "minflt": 432123,
+        "text_sha256_16": "896be1e8e250ee8c",
+        "cpu_max_c": "80.2->95.0"
+      },
+      "measured_runs": [
+        {
+          "iter": "run1",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17227.4,
+          "prefill_tps": 6.792,
+          "ttft_ms": 17968,
+          "total_ms": 51109,
+          "decode_tps": 3.832,
+          "majflt": 1581,
+          "minflt": 349981,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "94.6->95.6"
+        },
+        {
+          "iter": "run2",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17380.0,
+          "prefill_tps": 6.732,
+          "ttft_ms": 18436,
+          "total_ms": 50026,
+          "decode_tps": 4.02,
+          "majflt": 1437,
+          "minflt": 348656,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->95.0"
+        },
+        {
+          "iter": "run3",
+          "prompt_tok": 117,
+          "out_tok": 128,
+          "prefill_ms": 17048.2,
+          "prefill_tps": 6.863,
+          "ttft_ms": 17621,
+          "total_ms": 49181,
+          "decode_tps": 4.024,
+          "majflt": 1504,
+          "minflt": 302391,
+          "text_sha256_16": "896be1e8e250ee8c",
+          "cpu_max_c": "95.0->95.6"
+        }
+      ],
+      "prefill_tps": {
+        "n": 3,
+        "median": 6.792,
+        "min": 6.732,
+        "max": 6.863,
+        "values": [
+          6.792,
+          6.732,
+          6.863
+        ]
+      },
+      "ttft_ms": {
+        "n": 3,
+        "median": 17968,
+        "min": 17621,
+        "max": 18436,
+        "values": [
+          17968,
+          18436,
+          17621
+        ]
+      },
+      "decode_tps": {
+        "n": 3,
+        "median": 4.02,
+        "min": 3.832,
+        "max": 4.024,
+        "values": [
+          3.832,
+          4.02,
+          4.024
+        ]
+      },
+      "majflt": {
+        "n": 3,
+        "median": 1504,
+        "min": 1437,
+        "max": 1581,
+        "values": [
+          1581,
+          1437,
+          1504
+        ]
+      },
+      "memory": {
+        "peak_total_pss_kb": 4927026,
+        "sustained_median_pss_kb": 4658580,
+        "peak_other_mmap_pss_kb": 4823608,
+        "peak_native_heap_pss_kb": 228995,
+        "vmhwm_kb": 4922220,
+        "median_rss_anon_kb": 38248.0,
+        "median_rss_file_kb": 4441998.0,
+        "after_unload_vmrss_kb": 105088
+      },
+      "output_hashes_sha256_16": [
+        "896be1e8e250ee8c"
+      ],
+      "quality_q1_verbatim": null,
+      "notes": null,
+      "delta_vs_C0_repeat_awake_pct": {
+        "prefill_tps": 11.0,
+        "ttft_ms": -8.6,
+        "decode_tps": 5.8
+      }
+    }
+  },
+  "pooled_promoted_4T_bigprime_n6": {
+    "prefill_tps": {
+      "n": 6,
+      "median": 7.12,
+      "min": 6.764,
+      "max": 7.476,
+      "delta_vs_C0_repeat_awake_pct": 16.3
+    },
+    "ttft_ms": {
+      "n": 6,
+      "median": 17324.0,
+      "min": 16457,
+      "max": 18341,
+      "delta_vs_C0_repeat_awake_pct": -11.9
+    },
+    "decode_tps": {
+      "n": 6,
+      "median": 4.07,
+      "min": 3.347,
+      "max": 4.637,
+      "delta_vs_C0_repeat_awake_pct": 7.2
+    }
+  },
+  "causal_cpu_vs_ufs_analysis": {
+    "summary": "Decode on non-LCO 6.19 GB AD-IQ3_XXS in 8 GB RAM is co-limited by (1) UFS FUSE random-read page faults (1,200-2,776 majflt/turn as kernel page cache evicts ~1.6 GiB of the 6.19 GB mmap) and (2) big.LITTLE OpenMP barrier stragglers on Cortex-A55. Prefill (117 tokens GEMM) is predominantly CPU ALU/vector-bound, explaining why v82 (DOTPROD+FP16) gave +14.1% prefill standalone vs +2.6% decode standalone, while BIG_PRIME (cpu4-7) lifted decode up to +18.1% (4.484 tok/s) with zero extra RAM.",
+    "estimated_fuse_fault_overhead_ms_per_turn": {
+      "classification": "derivado",
+      "formula": "majflt_per_turn (1,500-2,100) * random FUSE read latency (0.30-0.91 ms for 4-256 KiB blocks, depending on Linux readahead coalescing) = ~0.5 to 3+ s/turn direct I/O stall, amplified whenever kernel reclaim shrinks RssFile from ~4.55 GiB to ~4.03 GiB (as observed in C3_promoted_auto run1: 3.347 vs 3.896 tok/s)."
+    },
+    "expected_lco_on_data_gain": {
+      "classification": "estimado",
+      "rationale": "Moving weights from /sdcard FUSE to app-internal /data removes a measured 2.1x-3.4x random-read penalty, and using canonical Q3_gud-LCO activates LES slot bank + Expert Predictor on top of v82 + BIG_PRIME."
+    }
+  },
+  "promotion_decisions": [
+    {
+      "feature": "libggml-cpu-v82.so (-march=armv8.2-a+dotprod+fp16) dynamic dispatch",
+      "decision": "PROMOTED (default on ARMv8.2-a dotprod+fp16)",
+      "evidence": "+14.1% prefill standalone, +19.4% prefill / +18.1% decode combined with BIG_PRIME (peak 4.637 tok/s), 0 extra RAM, 0 LMK."
+    },
+    {
+      "feature": "4T/4B + CpuAffinityMode.BIG_PRIME (cpu4-7: 3x A78 + 1x X1)",
+      "decision": "PROMOTED (default in RuntimeConfig)",
+      "evidence": "Pareto winner across all 9 C3 configs (2T/3T/3T-BP/3T-4B-BP/4T/4T-6B/4T-BP/6T/8T); safe fallback on homogeneous SoCs via sysfs min_kHz<max_kHz check."
+    },
+    {
+      "feature": "Automatic noExtraBufts with 45% physical RAM guard",
+      "decision": "PROMOTED (LES -> always OFF; standard <=45% RAM -> ON; standard >45% RAM -> RAM-guarded OFF)",
+      "evidence": "Unconditional CPU_REPACK on 6.19 GB / 8 GB RAM (C2b) pinned +746 MiB RssAnon and caused lmkd SIGKILL on run3; RAM guard prevented LMK while preserving automatic repack for compact <=3.35 GiB models."
+    },
+    {
+      "feature": "Fast read-only GgufHeaderInspector (<50 ms)",
+      "decision": "PROMOTED (pre-JNI gate across MainActivity, ModelManagerActivity, RuntimeSettingsActivity, LlamaEngine)",
+      "evidence": "24-36 ms on 6.19 GB SAF GGUF, 1 ms on incompatible header; rejects PTQ1_0/Prism/corrupt before JNI without dropping active model."
+    },
+    {
+      "feature": "6T / 8T default threads",
+      "decision": "REJECTED as default (kept configurable)",
+      "evidence": "6T degraded decode -20.9% (3.006 tok/s) and 8T degraded decode -43.0% (2.164 tok/s) due to Cortex-A55 barrier stalls."
+    }
+  ],
+  "negative_controls": {
+    "physical_pre_jni_rejection_and_promoted_defaults": {
+      "test": "LabPerfAbTest#verifyNegativeControlIncompatibleAndCorruptPreserveLoadedModel",
+      "rc": 0,
+      "crashed": false,
+      "wall_s": 24.33,
+      "real_bonsai_executed": false,
+      "log_lines": [
+        "[PROMOTED_DEFAULTS] cpu=v82 n_threads=4/4 affinity_mode=big_prime affinity_applied=true mask=4-7 use_extra_bufts=false buffers=CPU_Mapped model buffer size =  5900.34 MiB",
+        "[NEG_SYNTH_PRISM] compat=INCOMPATIBLE_FORMAT ms=1 arch=qwen35 has_prism=true unsupported={143=1} backend=Prism / BONSAI-001 (1-bit/ternary PTQ1_0 + Hadamard backend)",
+        "[NEG_PRESERVED_Q1] reason=Completed prefill_tps=4.835 decode_tps=2.395 text=703 alpha beta gamma delta epsilon zeta eta theta",
+        "[NEG_CTRL_PASS] Promoted defaults verified + synthetic PTQ1_0 & truncated headers rejected pre-JNI while preserving loaded MiniCPM5"
+      ]
+    },
+    "host_verification": {
+      "jvm_unit_tests": "40/40 PASS (CpuFeaturesTest 3/3, ExampleUnitTest 1/1, GgufHeaderInspectorTest 5/5, OcrTableTest 17/17, RuntimeConfigTest 7/7, VisionSizeTest 7/7)",
+      "wsl_clang_asan_ubsan": "PASS (tests/integration/run_func001_native_ownership.sh)",
+      "standard_aarch64_jni_link": "PASS (link-jni-check-standard.py; LAB_SYMBOL_LEAKS=0)",
+      "lab_apk_16kib_alignment": "PASS (verify-lab-apk.py: 19 AArch64 ELFs including libggml-cpu-v82.so, all PT_LOAD=16384, ZIP 16 KiB)",
+      "apksigner_verify": "PASS (00eebec29c515b5e130b435bc420290ff7141389659a87c06ff6ed6d9aab115e)"
+    }
+  },
+  "regressions_detected": [
+    "C2b (unconditional CPU_REPACK on 6.19 GB model in 8 GB RAM): +746 MiB non-reclaimable RssAnon -> lmkd SIGKILL on run3 (mitigated by 45% RAM guard).",
+    "C3_6T_default (-20.9% decode) and C3_8T_default (-43.0% decode): Cortex-A55 straggler barrier stall.",
+    "EMUI screen-off (mWakefulness=Dozing): A78 clamped to 710 MHz and X1 to 845 MHz -> 2.05x slowdown even in /foreground cpuset (documented for FUNC-002)."
+  ],
+  "notes": [
+    "All measurements on MiniCPM5-15B-A2.5B-AD-IQ3_XXS.gguf (non-LCO, /sdcard SAF FUSE); canonical MiniCPM5-15B-A2_5B-Q3_gud-LCO.gguf (BASE-001) remains pending.",
+    "Per user directive, Ternary-Bonsai-2.5-27B-PTQ1_0.gguf was NOT executed on the device; pre-JNI Prism/PTQ1_0 rejection was verified using a synthetic header in cacheDir and 5 JVM unit tests."
+  ]
+}

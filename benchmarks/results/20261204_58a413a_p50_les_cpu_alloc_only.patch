@@ -1,0 +1,85 @@
+diff --git a/ggml/src/ggml-cpu/ggml-cpu.cpp b/ggml/src/ggml-cpu/ggml-cpu.cpp
+index 128883b..78653b4 100644
+--- a/ggml/src/ggml-cpu/ggml-cpu.cpp
++++ b/ggml/src/ggml-cpu/ggml-cpu.cpp
+@@ -639,7 +639,26 @@ static ggml_backend_feature * ggml_backend_cpu_get_features(ggml_backend_reg_t r
+     GGML_UNUSED(reg);
+ }
+ 
++static ggml_backend_buffer_type_t ggml_backend_cpu_buffer_type_alloc_only(size_t device_index) {
++    if (device_index != 0) {
++        return nullptr;
++    }
++
++    // Use the ordinary CPU allocator, but keep the type distinct so
++    // the model loader does not bind writable expert slots to its file mapping.
++    static ggml_backend_buffer_type type = [] {
++        auto result = *ggml_backend_cpu_buffer_type();
++        result.iface.get_name = [](ggml_backend_buffer_type_t) -> const char * { return "CPU_AllocOnly"; };
++        result.device = ggml_backend_reg_dev_get(ggml_backend_cpu_reg(), 0);
++        return result;
++    }();
++    return &type;
++}
++
+ static void * ggml_backend_cpu_get_proc_address(ggml_backend_reg_t reg, const char * name) {
++    if (strcmp(name, "ggml_backend_dev_buffer_type_alloc_only") == 0) {
++        return (void *)ggml_backend_cpu_buffer_type_alloc_only;
++    }
+     if (strcmp(name, "ggml_backend_set_n_threads") == 0) {
+         ggml_backend_set_n_threads_t fct = ggml_backend_cpu_set_n_threads;
+         return (void *)fct;
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 111718e..c389d5d 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -1422,6 +1422,11 @@ bool llama_model_base::load_tensors(llama_model_loader & ml) {
+     if (cpu_dev == nullptr) {
+         throw std::runtime_error(format("%s: no CPU backend found", __func__));
+     }
++    if (pimpl->moe_experts) {
++        if (ggml_backend_buffer_type_t buft = make_alloc_only_buft(cpu_dev)) {
++            pimpl->alloc_only_buft.emplace(cpu_dev, buft);
++        }
++    }
+ 
+     // calculate the split points
+     bool all_zero = tensor_split == nullptr || std::all_of(tensor_split, tensor_split + n_devices(), [](float x) { return x == 0.0f; });
+@@ -1834,9 +1839,15 @@ ggml_tensor * llama_model_base::create_tensor_own_alloc(llama_model_loader & ml,
+     //
+     // 未开 mmap 时行为与原来一致（那个 buft 的 alloc_buffer 就是普通的 shared 分配），
+     // 所以这个改动对现有路径是透明的。
+-    ggml_backend_dev_t dev = tn.bid == -1
+-        ? nullptr
+-        : ggml_backend_buft_get_device(pimpl->dev_layer.at(tn.bid).buft_list->front().second);
++    ggml_backend_dev_t dev = nullptr;
++    if (tn.bid != -1) {
++        const auto & layer = pimpl->dev_layer.at(tn.bid);
++        dev = ggml_backend_buft_get_device(layer.buft_list->front().second);
++        if (!dev) {
++            // The default CPU buffer type has no device pointer.
++            dev = layer.dev;
++        }
++    }
+ 
+     // 诊断开关：退回「和非专家权重共用一个 buffer」的旧行为，用于 A/B。
+     static const bool disabled = [] {
+@@ -1864,9 +1875,15 @@ ggml_tensor * llama_model_base::create_expert_tensor_from_manifest(llama_model_l
+     // gguf 里没有这个专家张量（已剥离），只能用 experts manifest 的形状/类型合成。
+     // 必须放在 alloc_only_buft 上：专家内容是 preadv 运行时写入的，不能被 mmap
+     // 的文件映射包住（见 create_tensor_own_alloc 的说明）。
+-    ggml_backend_dev_t dev = tn.bid == -1
+-        ? nullptr
+-        : ggml_backend_buft_get_device(pimpl->dev_layer.at(tn.bid).buft_list->front().second);
++    ggml_backend_dev_t dev = nullptr;
++    if (tn.bid != -1) {
++        const auto & layer = pimpl->dev_layer.at(tn.bid);
++        dev = ggml_backend_buft_get_device(layer.buft_list->front().second);
++        if (!dev) {
++            // The default CPU buffer type has no device pointer.
++            dev = layer.dev;
++        }
++    }
+ 
+     const auto it = dev ? pimpl->alloc_only_buft.find(dev) : pimpl->alloc_only_buft.end();
+     if (it == pimpl->alloc_only_buft.end()) {
