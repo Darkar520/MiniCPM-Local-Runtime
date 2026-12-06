@@ -1,0 +1,2393 @@
+{
+ "schema": "minicpm-api-contract-fixtures/v0",
+ "contract": "docs/API_CONTRACT.md",
+ "note": "Golden wire vectors for the proposed contract. They validate parsers and clients; they are NOT evidence of any server implementation.",
+ "model_id": "minicpm5-15b-a2.5b-q3_gud-lco",
+ "error_code_table": {
+  "invalid_api_key": [
+   401,
+   "authentication_error"
+  ],
+  "host_not_allowed": [
+   403,
+   "permission_error"
+  ],
+  "invalid_json": [
+   400,
+   "invalid_request_error"
+  ],
+  "unknown_parameter": [
+   400,
+   "invalid_request_error"
+  ],
+  "unsupported_parameter": [
+   400,
+   "invalid_request_error"
+  ],
+  "invalid_value": [
+   400,
+   "invalid_request_error"
+  ],
+  "context_length_exceeded": [
+   400,
+   "invalid_request_error"
+  ],
+  "model_not_found": [
+   404,
+   "not_found_error"
+  ],
+  "not_found": [
+   404,
+   "not_found_error"
+  ],
+  "method_not_allowed": [
+   405,
+   "invalid_request_error"
+  ],
+  "unsupported_media_type": [
+   415,
+   "invalid_request_error"
+  ],
+  "payload_too_large": [
+   413,
+   "invalid_request_error"
+  ],
+  "queue_full": [
+   429,
+   "rate_limit_error"
+  ],
+  "queue_timeout": [
+   503,
+   "unavailable_error"
+  ],
+  "not_ready": [
+   503,
+   "unavailable_error"
+  ],
+  "model_unloaded": [
+   503,
+   "unavailable_error"
+  ],
+  "engine_error": [
+   500,
+   "server_error"
+  ]
+ },
+ "limits": {
+  "max_request_bytes": 1048576,
+  "max_messages": 256,
+  "queue_capacity": 4,
+  "queue_timeout_s": 120,
+  "keepalive_ms": 1000
+ },
+ "cases": [
+  {
+   "id": "T07-health",
+   "kind": "json",
+   "auth": "none",
+   "request": {
+    "method": "GET",
+    "path": "/health"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "status": "ok"
+    }
+   },
+   "expect": {
+    "rule": "health"
+   }
+  },
+  {
+   "id": "T07-ready-ok",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "GET",
+    "path": "/ready"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "status": "ready",
+     "api_version": "v0",
+     "model": {
+      "id": "minicpm5-15b-a2.5b-q3_gud-lco",
+      "loaded": true
+     },
+     "queue": {
+      "running": 0,
+      "depth": 0,
+      "capacity": 4
+     }
+    }
+   },
+   "expect": {
+    "rule": "ready",
+    "status": "ready"
+   }
+  },
+  {
+   "id": "T07-ready-busy",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "GET",
+    "path": "/ready"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "status": "ready",
+     "api_version": "v0",
+     "model": {
+      "id": "minicpm5-15b-a2.5b-q3_gud-lco",
+      "loaded": true
+     },
+     "queue": {
+      "running": 1,
+      "depth": 2,
+      "capacity": 4
+     }
+    }
+   },
+   "expect": {
+    "rule": "ready",
+    "status": "ready"
+   }
+  },
+  {
+   "id": "T07-ready-loading",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "GET",
+    "path": "/ready"
+   },
+   "response": {
+    "status": 503,
+    "headers": {
+     "content-type": "application/json; charset=utf-8",
+     "retry-after": "2"
+    },
+    "json": {
+     "status": "loading",
+     "api_version": "v0",
+     "model": {
+      "id": "minicpm5-15b-a2.5b-q3_gud-lco",
+      "loaded": false
+     },
+     "queue": {
+      "running": 0,
+      "depth": 0,
+      "capacity": 4
+     },
+     "error": {
+      "message": "runtime not ready",
+      "type": "unavailable_error",
+      "param": null,
+      "code": "not_ready"
+     }
+    }
+   },
+   "expect": {
+    "rule": "ready",
+    "status": "loading"
+   }
+  },
+  {
+   "id": "T07-ready-no-model",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "GET",
+    "path": "/ready"
+   },
+   "response": {
+    "status": 503,
+    "headers": {
+     "content-type": "application/json; charset=utf-8",
+     "retry-after": "2"
+    },
+    "json": {
+     "status": "no_model",
+     "api_version": "v0",
+     "model": null,
+     "queue": {
+      "running": 0,
+      "depth": 0,
+      "capacity": 4
+     },
+     "error": {
+      "message": "runtime not ready",
+      "type": "unavailable_error",
+      "param": null,
+      "code": "not_ready"
+     }
+    }
+   },
+   "expect": {
+    "rule": "ready",
+    "status": "no_model"
+   }
+  },
+  {
+   "id": "T07-models",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "object": "list",
+     "data": [
+      {
+       "id": "minicpm5-15b-a2.5b-q3_gud-lco",
+       "object": "model",
+       "created": 1733333333,
+       "owned_by": "minicpm-local-runtime",
+       "capabilities": {
+        "chat": true,
+        "stream": true,
+        "tools": false,
+        "json_schema": false,
+        "vision": false,
+        "multimodal": false,
+        "reasoning": "separate",
+        "max_context_tokens": 4096,
+        "max_output_tokens": 4096,
+        "chat_template": "minicpm5"
+       }
+      }
+     ]
+    }
+   },
+   "expect": {
+    "rule": "models"
+   }
+  },
+  {
+   "id": "T07-models-empty",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "GET",
+    "path": "/v1/models"
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "object": "list",
+     "data": []
+    }
+   },
+   "expect": {
+    "rule": "models"
+   }
+  },
+  {
+   "id": "T01-nonstream-happy",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "id": "chatcmpl-0123456789abcdef0123456789abcdef",
+     "object": "chat.completion",
+     "created": 1733333333,
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "system_fingerprint": "omni_eefebf4e399a_arm64",
+     "choices": [
+      {
+       "index": 0,
+       "logprobs": null,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+        "reasoning_content": "Pienso: 2+2.",
+        "refusal": null
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 12,
+      "completion_tokens": 9,
+      "total_tokens": 21,
+      "prompt_tokens_details": {
+       "cached_tokens": 4
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 2
+      }
+     }
+    }
+   },
+   "expect": {
+    "rule": "completion",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "finish_reason": "stop"
+   }
+  },
+  {
+   "id": "T01-nonstream-length",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "id": "chatcmpl-0123456789abcdef0123456789abcdef",
+     "object": "chat.completion",
+     "created": 1733333333,
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "system_fingerprint": "omni_eefebf4e399a_arm64",
+     "choices": [
+      {
+       "index": 0,
+       "logprobs": null,
+       "finish_reason": "length",
+       "message": {
+        "role": "assistant",
+        "content": "Texto truncado a propósito",
+        "reasoning_content": null,
+        "refusal": null
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 4090,
+      "completion_tokens": 64,
+      "total_tokens": 4154,
+      "prompt_tokens_details": {
+       "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 0
+      }
+     }
+    }
+   },
+   "expect": {
+    "rule": "completion",
+    "finish_reason": "length"
+   }
+  },
+  {
+   "id": "T02-stream-happy",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbXSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTIsImNvbXBsZXRpb25fdG9rZW5zIjo5LCJ0b3RhbF90b2tlbnMiOjIxLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6Mn19fQoKZGF0YTogW0RPTkVdCgo="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1
+   }
+  },
+  {
+   "id": "T09-stream-plain-no-usage",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "ZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJyZWFzb25pbmdfY29udGVudCI6IiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiUGllbnNvOiAifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJyZWFzb25pbmdfY29udGVudCI6IjIrMi4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiwqFIbyJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiJsYSwgw7FhbiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiJkw7ohIOS9oCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLlpb0ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiIPCfpqQifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiIPCfkajigI3wn5Gp4oCN8J+RpyJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7fSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dfQoKZGF0YTogW0RPTkVdCgo="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": null,
+    "comments": 0
+   }
+  },
+  {
+   "id": "T08-missing-key",
+   "kind": "json",
+   "auth": "none",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 401,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Missing bearer credential. Use: Authorization: Bearer <token>",
+      "type": "authentication_error",
+      "param": null,
+      "code": "invalid_api_key"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "invalid_api_key"
+   }
+  },
+  {
+   "id": "T08-wrong-key",
+   "kind": "json",
+   "auth": "wrong",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 401,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Invalid bearer credential.",
+      "type": "authentication_error",
+      "param": null,
+      "code": "invalid_api_key"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "invalid_api_key"
+   }
+  },
+  {
+   "id": "T08-wrong-scheme",
+   "kind": "json",
+   "auth": "basic",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 401,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Missing bearer credential. Use: Authorization: Bearer <token>",
+      "type": "authentication_error",
+      "param": null,
+      "code": "invalid_api_key"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "invalid_api_key"
+   }
+  },
+  {
+   "id": "T08-ready-no-key",
+   "kind": "json",
+   "auth": "none",
+   "request": {
+    "method": "GET",
+    "path": "/ready"
+   },
+   "response": {
+    "status": 401,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Missing bearer credential. Use: Authorization: Bearer <token>",
+      "type": "authentication_error",
+      "param": null,
+      "code": "invalid_api_key"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "invalid_api_key"
+   }
+  },
+  {
+   "id": "T08-bad-host",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "GET",
+    "path": "/ready",
+    "host": "evil.example:8080"
+   },
+   "response": {
+    "status": 403,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Host header not allowed for the local API.",
+      "type": "permission_error",
+      "param": null,
+      "code": "host_not_allowed"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "host_not_allowed"
+   }
+  },
+  {
+   "id": "T10-invalid-json",
+   "kind": "raw",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body_b64": "eyJtb2RlbCI6ICJ4Iiwg"
+   },
+   "response": {
+    "status": 400,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Request body is not valid JSON.",
+      "type": "invalid_request_error",
+      "param": null,
+      "code": "invalid_json"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "invalid_json"
+   }
+  },
+  {
+   "id": "T10-unknown-parameter",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64,
+     "temperature_fake": 0.5
+    }
+   },
+   "response": {
+    "status": 400,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Unknown parameter.",
+      "type": "invalid_request_error",
+      "param": "temperature_fake",
+      "code": "unknown_parameter"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "unknown_parameter",
+    "param": "temperature_fake"
+   }
+  },
+  {
+   "id": "T10-unsupported-parameter",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64,
+     "tools": [
+      {
+       "type": "function",
+       "function": {
+        "name": "f"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 400,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Parameter is known but not supported by the loaded runtime.",
+      "type": "invalid_request_error",
+      "param": "tools",
+      "code": "unsupported_parameter"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "unsupported_parameter",
+    "param": "tools"
+   }
+  },
+  {
+   "id": "T10-invalid-value",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64,
+     "temperature": 7
+    }
+   },
+   "response": {
+    "status": 400,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Value out of range.",
+      "type": "invalid_request_error",
+      "param": "temperature",
+      "code": "invalid_value"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "invalid_value",
+    "param": "temperature"
+   }
+  },
+  {
+   "id": "T10-model-not-found",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "gpt-4o-mini",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 404,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "The requested model is not loaded.",
+      "type": "not_found_error",
+      "param": null,
+      "code": "model_not_found"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "model_not_found"
+   }
+  },
+  {
+   "id": "T10-wrong-content-type",
+   "kind": "raw",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "content-type": "text/plain"
+    },
+    "body_b64": "eyJtb2RlbCI6ICJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsICJtZXNzYWdlcyI6IFt7InJvbGUiOiAidXNlciIsICJjb250ZW50IjogIkRpIGhvbGEifV0sICJtYXhfdG9rZW5zIjogNjR9"
+   },
+   "response": {
+    "status": 415,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Content-Type must be application/json.",
+      "type": "invalid_request_error",
+      "param": null,
+      "code": "unsupported_media_type"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "unsupported_media_type"
+   }
+  },
+  {
+   "id": "T10-method-not-allowed",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "GET",
+    "path": "/v1/chat/completions"
+   },
+   "response": {
+    "status": 405,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Method not allowed.",
+      "type": "invalid_request_error",
+      "param": null,
+      "code": "method_not_allowed"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "method_not_allowed"
+   }
+  },
+  {
+   "id": "T10-route-not-found",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "GET",
+    "path": "/v1/nope"
+   },
+   "response": {
+    "status": 404,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Unknown route.",
+      "type": "not_found_error",
+      "param": null,
+      "code": "not_found"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "not_found"
+   }
+  },
+  {
+   "id": "T11-payload-too-large",
+   "kind": "raw",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "body_b64": "",
+    "oversize": true
+   },
+   "response": {
+    "status": 413,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Request body exceeds the configured limit.",
+      "type": "invalid_request_error",
+      "param": null,
+      "code": "payload_too_large"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "payload_too_large"
+   }
+  },
+  {
+   "id": "T11-queue-full",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 429,
+    "headers": {
+     "content-type": "application/json; charset=utf-8",
+     "retry-after": "1"
+    },
+    "json": {
+     "error": {
+      "message": "Queue is full.",
+      "type": "rate_limit_error",
+      "param": null,
+      "code": "queue_full"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "queue_full",
+    "retry_after": "1"
+   }
+  },
+  {
+   "id": "T11-queue-timeout-nonstream",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 503,
+    "headers": {
+     "content-type": "application/json; charset=utf-8",
+     "retry-after": "2"
+    },
+    "json": {
+     "error": {
+      "message": "Request waited longer than the queue timeout.",
+      "type": "unavailable_error",
+      "param": null,
+      "code": "queue_timeout"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "queue_timeout"
+   }
+  },
+  {
+   "id": "T19-context-exceeded",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 4096
+    }
+   },
+   "response": {
+    "status": 400,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Prompt plus max_tokens exceeds the effective context.",
+      "type": "invalid_request_error",
+      "param": "max_tokens",
+      "code": "context_length_exceeded"
+     },
+     "prompt_tokens": 4090,
+     "max_tokens": 4096,
+     "context_length": 4096
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "context_length_exceeded",
+    "param": "max_tokens"
+   }
+  },
+  {
+   "id": "T10-engine-error-nonstream",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 500,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "The engine failed while processing the request.",
+      "type": "server_error",
+      "param": null,
+      "code": "engine_error"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "engine_error"
+   }
+  },
+  {
+   "id": "T18-queue-timeout-stream-request",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 503,
+    "headers": {
+     "content-type": "application/json; charset=utf-8",
+     "retry-after": "2"
+    },
+    "json": {
+     "error": {
+      "message": "Request waited longer than the queue timeout.",
+      "type": "unavailable_error",
+      "param": null,
+      "code": "queue_timeout"
+     }
+    }
+   },
+   "expect": {
+    "rule": "error",
+    "code": "queue_timeout",
+    "retry_after": "2"
+   }
+  },
+  {
+   "id": "T10-stream-engine-error",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "ZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJyZWFzb25pbmdfY29udGVudCI6IiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiJwYXIifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiZXJyb3IiOnsibWVzc2FnZSI6IlRoZSBlbmdpbmUgZmFpbGVkIHdoaWxlIHByb2Nlc3NpbmcgdGhlIHJlcXVlc3QuIiwidHlwZSI6InNlcnZlcl9lcnJvciIsInBhcmFtIjpudWxsLCJjb2RlIjoiZW5naW5lX2Vycm9yIn19CgpkYXRhOiBbRE9ORV0KCg=="
+   },
+   "expect": {
+    "rule": "stream_error",
+    "code": "engine_error",
+    "content": "par"
+   }
+  },
+  {
+   "id": "T20-stream-model-unloaded",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImVycm9yIjp7Im1lc3NhZ2UiOiJUaGUgbW9kZWwgd2FzIHVubG9hZGVkIHdoaWxlIHRoZSByZXF1ZXN0IHdhcyBpbiBmbGlnaHQuIiwidHlwZSI6InVuYXZhaWxhYmxlX2Vycm9yIiwicGFyYW0iOm51bGwsImNvZGUiOiJtb2RlbF91bmxvYWRlZCJ9fQoKZGF0YTogW0RPTkVdCgo="
+   },
+   "expect": {
+    "rule": "stream_error",
+    "code": "model_unloaded"
+   }
+  },
+  {
+   "id": "N01-split-utf8-across-events",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLwnyJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiKmpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbXSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTIsImNvbXBsZXRpb25fdG9rZW5zIjo5LCJ0b3RhbF90b2tlbnMiOjIxLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6Mn19fQoKZGF0YTogW0RPTkVdCgo="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "invalid_utf8_in_event"
+   }
+  },
+  {
+   "id": "N02-missing-done",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbXSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTIsImNvbXBsZXRpb25fdG9rZW5zIjo5LCJ0b3RhbF90b2tlbnMiOjIxLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6Mn19fQoK"
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "missing_done"
+   }
+  },
+  {
+   "id": "N03-double-done",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbXSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTIsImNvbXBsZXRpb25fdG9rZW5zIjo5LCJ0b3RhbF90b2tlbnMiOjIxLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6Mn19fQoKZGF0YTogW0RPTkVdCgpkYXRhOiBbRE9ORV0KCg=="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "multiple_done"
+   }
+  },
+  {
+   "id": "N04-text-after-done",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbXSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTIsImNvbXBsZXRpb25fdG9rZW5zIjo5LCJ0b3RhbF90b2tlbnMiOjIxLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6Mn19fQoKZGF0YTogW0RPTkVdCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IngifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCg=="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "data_after_done"
+   }
+  },
+  {
+   "id": "N05-missing-finish-chunk",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbXSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTIsImNvbXBsZXRpb25fdG9rZW5zIjo5LCJ0b3RhbF90b2tlbnMiOjIxLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6Mn19fQoKZGF0YTogW0RPTkVdCgo="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "missing_finish_chunk"
+   }
+  },
+  {
+   "id": "N06-finish-with-delta",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IngifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W10sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjEyLCJjb21wbGV0aW9uX3Rva2VucyI6OSwidG90YWxfdG9rZW5zIjoyMSwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjR9LCJjb21wbGV0aW9uX3Rva2Vuc19kZXRhaWxzIjp7InJlYXNvbmluZ190b2tlbnMiOjJ9fX0KCmRhdGE6IFtET05FXQoK"
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "finish_chunk_has_delta"
+   }
+  },
+  {
+   "id": "N07-invalid-finish-reason",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6ImNhbmNlbGxlZCJ9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOltdLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjoxMiwiY29tcGxldGlvbl90b2tlbnMiOjksInRvdGFsX3Rva2VucyI6MjEsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjo0fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjoyfX19CgpkYXRhOiBbRE9ORV0KCg=="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "invalid_finish_reason"
+   }
+  },
+  {
+   "id": "N08-missing-first-role",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbXSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTIsImNvbXBsZXRpb25fdG9rZW5zIjo5LCJ0b3RhbF90b2tlbnMiOjIxLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6Mn19fQoKZGF0YTogW0RPTkVdCgo="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "missing_role_chunk"
+   }
+  },
+  {
+   "id": "N09-id-changes-mid-stream",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmZmYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbXSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTIsImNvbXBsZXRpb25fdG9rZW5zIjo5LCJ0b3RhbF90b2tlbnMiOjIxLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6Mn19fQoKZGF0YTogW0RPTkVdCgo="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "inconsistent_chunk_envelope"
+   }
+  },
+  {
+   "id": "N10-replacement-char",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTvv70hIOS9oCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLlpb0ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiIPCfpqQifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiIPCfkajigI3wn5Gp4oCN8J+RpyJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7fSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W10sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjEyLCJjb21wbGV0aW9uX3Rva2VucyI6OSwidG90YWxfdG9rZW5zIjoyMSwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjR9LCJjb21wbGV0aW9uX3Rva2Vuc19kZXRhaWxzIjp7InJlYXNvbmluZ190b2tlbnMiOjJ9fX0KCmRhdGE6IFtET05FXQoK"
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "replacement_character"
+   }
+  },
+  {
+   "id": "N11-event-not-json",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7aWQ6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJyZWFzb25pbmdfY29udGVudCI6IiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiUGllbnNvOiAifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJyZWFzb25pbmdfY29udGVudCI6IjIrMi4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiwqFIbyJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiJsYSwgw7FhbiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiJkw7ohIOS9oCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLlpb0ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiIPCfpqQifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiIPCfkajigI3wn5Gp4oCN8J+RpyJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7fSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W10sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjEyLCJjb21wbGV0aW9uX3Rva2VucyI6OSwidG90YWxfdG9rZW5zIjoyMSwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjR9LCJjb21wbGV0aW9uX3Rva2Vuc19kZXRhaWxzIjp7InJlYXNvbmluZ190b2tlbnMiOjJ9fX0KCmRhdGE6IFtET05FXQoK"
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "event_not_json"
+   }
+  },
+  {
+   "id": "N12-frame-with-single-newline",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "ZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJyZWFzb25pbmdfY29udGVudCI6IiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQo="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "unterminated_frame"
+   }
+  },
+  {
+   "id": "N13-usage-with-choices",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dLCJ1c2FnZSI6eyJwcm9tcHRfdG9rZW5zIjoxMiwiY29tcGxldGlvbl90b2tlbnMiOjksInRvdGFsX3Rva2VucyI6MjEsInByb21wdF90b2tlbnNfZGV0YWlscyI6eyJjYWNoZWRfdG9rZW5zIjo0fSwiY29tcGxldGlvbl90b2tlbnNfZGV0YWlscyI6eyJyZWFzb25pbmdfdG9rZW5zIjoyfX19CgpkYXRhOiBbRE9ORV0KCg=="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "usage_chunk_has_choices"
+   }
+  },
+  {
+   "id": "N14-wrong-content-type",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/plain",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbXSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTIsImNvbXBsZXRpb25fdG9rZW5zIjo5LCJ0b3RhbF90b2tlbnMiOjIxLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6Mn19fQoKZGF0YTogW0RPTkVdCgo="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "wrong_content_type"
+   }
+  },
+  {
+   "id": "N15-usage-total-mismatch",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "OiBrZWVwLWFsaXZlCgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicm9sZSI6ImFzc2lzdGFudCIsInJlYXNvbmluZ19jb250ZW50IjoiIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsicmVhc29uaW5nX2NvbnRlbnQiOiJQaWVuc286ICJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiMisyLiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLCoUhvIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImxhLCDDsWFuIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6ImTDuiEg5L2gIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IuWlvSJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+mpCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiIg8J+RqOKAjfCfkanigI3wn5GnIn0sImxvZ3Byb2JzIjpudWxsLCJmaW5pc2hfcmVhc29uIjpudWxsfV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnt9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiB7ImlkIjoiY2hhdGNtcGwtMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYiLCJvYmplY3QiOiJjaGF0LmNvbXBsZXRpb24uY2h1bmsiLCJjcmVhdGVkIjoxNzMzMzMzMzMzLCJtb2RlbCI6Im1pbmljcG01LTE1Yi1hMi41Yi1xM19ndWQtbGNvIiwic3lzdGVtX2ZpbmdlcnByaW50Ijoib21uaV9lZWZlYmY0ZTM5OWFfYXJtNjQiLCJjaG9pY2VzIjpbXSwidXNhZ2UiOnsicHJvbXB0X3Rva2VucyI6MTIsImNvbXBsZXRpb25fdG9rZW5zIjo5LCJ0b3RhbF90b2tlbnMiOjIyLCJwcm9tcHRfdG9rZW5zX2RldGFpbHMiOnsiY2FjaGVkX3Rva2VucyI6NH0sImNvbXBsZXRpb25fdG9rZW5zX2RldGFpbHMiOnsicmVhc29uaW5nX3Rva2VucyI6Mn19fQoKZGF0YTogW0RPTkVdCgo="
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "usage_total_mismatch"
+   }
+  },
+  {
+   "id": "N16-event-field-not-message",
+   "kind": "stream",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "stream": true,
+     "stream_options": {
+      "include_usage": true
+     },
+     "max_tokens": 64,
+     "temperature": 0.7,
+     "top_p": 1.0,
+     "chat_template_kwargs": {
+      "enable_thinking": true
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "text/event-stream; charset=utf-8",
+     "cache-control": "no-cache"
+    },
+    "stream_b64": "ZXZlbnQ6IHBpbmcKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJyZWFzb25pbmdfY29udGVudCI6IiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJvbGUiOiJhc3Npc3RhbnQiLCJyZWFzb25pbmdfY29udGVudCI6IiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InJlYXNvbmluZ19jb250ZW50IjoiUGllbnNvOiAifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJyZWFzb25pbmdfY29udGVudCI6IjIrMi4ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiwqFIbyJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiJsYSwgw7FhbiJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiJkw7ohIOS9oCJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7ImNvbnRlbnQiOiLlpb0ifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiIPCfpqQifSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOm51bGx9XX0KCmRhdGE6IHsiaWQiOiJjaGF0Y21wbC0wMTIzNDU2Nzg5YWJjZGVmMDEyMzQ1Njc4OWFiY2RlZiIsIm9iamVjdCI6ImNoYXQuY29tcGxldGlvbi5jaHVuayIsImNyZWF0ZWQiOjE3MzMzMzMzMzMsIm1vZGVsIjoibWluaWNwbTUtMTViLWEyLjViLXEzX2d1ZC1sY28iLCJzeXN0ZW1fZmluZ2VycHJpbnQiOiJvbW5pX2VlZmViZjRlMzk5YV9hcm02NCIsImNob2ljZXMiOlt7ImluZGV4IjowLCJkZWx0YSI6eyJjb250ZW50IjoiIPCfkajigI3wn5Gp4oCN8J+RpyJ9LCJsb2dwcm9icyI6bnVsbCwiZmluaXNoX3JlYXNvbiI6bnVsbH1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7fSwibG9ncHJvYnMiOm51bGwsImZpbmlzaF9yZWFzb24iOiJzdG9wIn1dfQoKZGF0YTogeyJpZCI6ImNoYXRjbXBsLTAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2Nzg5YWJjZGVmIiwib2JqZWN0IjoiY2hhdC5jb21wbGV0aW9uLmNodW5rIiwiY3JlYXRlZCI6MTczMzMzMzMzMywibW9kZWwiOiJtaW5pY3BtNS0xNWItYTIuNWItcTNfZ3VkLWxjbyIsInN5c3RlbV9maW5nZXJwcmludCI6Im9tbmlfZWVmZWJmNGUzOTlhX2FybTY0IiwiY2hvaWNlcyI6W10sInVzYWdlIjp7InByb21wdF90b2tlbnMiOjEyLCJjb21wbGV0aW9uX3Rva2VucyI6OSwidG90YWxfdG9rZW5zIjoyMSwicHJvbXB0X3Rva2Vuc19kZXRhaWxzIjp7ImNhY2hlZF90b2tlbnMiOjR9LCJjb21wbGV0aW9uX3Rva2Vuc19kZXRhaWxzIjp7InJlYXNvbmluZ190b2tlbnMiOjJ9fX0KCmRhdGE6IFtET05FXQoK"
+   },
+   "expect": {
+    "rule": "stream",
+    "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+    "reasoning": "Pienso: 2+2.",
+    "finish_reason": "stop",
+    "usage": {
+     "prompt_tokens": 12,
+     "completion_tokens": 9,
+     "total_tokens": 21,
+     "prompt_tokens_details": {
+      "cached_tokens": 4
+     },
+     "completion_tokens_details": {
+      "reasoning_tokens": 2
+     }
+    },
+    "comments": 1,
+    "reject": "event_field_not_message"
+   }
+  },
+  {
+   "id": "N20-error-status-code-mismatch",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 404,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Request body is not valid JSON.",
+      "type": "not_found_error",
+      "param": null,
+      "code": "invalid_json"
+     }
+    }
+   },
+   "expect": {
+    "code": "invalid_json",
+    "rule": "error",
+    "reject": "error_code_status_mismatch"
+   }
+  },
+  {
+   "id": "N21-error-leaks-internals",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 500,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "java.lang.IllegalStateException at com.example.Foo(Foo.kt:12) /data/user/0/app/x.gguf",
+      "type": "server_error",
+      "param": null,
+      "code": "engine_error"
+     }
+    }
+   },
+   "expect": {
+    "code": "engine_error",
+    "rule": "error",
+    "reject": "error_message_leaks_internals"
+   }
+  },
+  {
+   "id": "N22-completion-usage-mismatch",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "id": "chatcmpl-0123456789abcdef0123456789abcdef",
+     "object": "chat.completion",
+     "created": 1733333333,
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "system_fingerprint": "omni_eefebf4e399a_arm64",
+     "choices": [
+      {
+       "index": 0,
+       "logprobs": null,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+        "reasoning_content": "Pienso: 2+2.",
+        "refusal": null
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 12,
+      "completion_tokens": 9,
+      "total_tokens": 99,
+      "prompt_tokens_details": {
+       "cached_tokens": 4
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 2
+      }
+     }
+    }
+   },
+   "expect": {
+    "finish_reason": "stop",
+    "rule": "completion",
+    "reject": "usage_total_mismatch"
+   }
+  },
+  {
+   "id": "N23-completion-wrong-model",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "id": "chatcmpl-0123456789abcdef0123456789abcdef",
+     "object": "chat.completion",
+     "created": 1733333333,
+     "model": "other",
+     "system_fingerprint": "omni_eefebf4e399a_arm64",
+     "choices": [
+      {
+       "index": 0,
+       "logprobs": null,
+       "finish_reason": "stop",
+       "message": {
+        "role": "assistant",
+        "content": "¡Hola, ñandú! 你好 🦤 👨‍👩‍👧",
+        "reasoning_content": "Pienso: 2+2.",
+        "refusal": null
+       }
+      }
+     ],
+     "usage": {
+      "prompt_tokens": 12,
+      "completion_tokens": 9,
+      "total_tokens": 21,
+      "prompt_tokens_details": {
+       "cached_tokens": 4
+      },
+      "completion_tokens_details": {
+       "reasoning_tokens": 2
+      }
+     }
+    }
+   },
+   "expect": {
+    "finish_reason": "stop",
+    "rule": "completion",
+    "reject": "model_mismatch"
+   }
+  },
+  {
+   "id": "N24-error-with-null-code",
+   "kind": "json",
+   "auth": "bearer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/chat/completions",
+    "json": {
+     "model": "minicpm5-15b-a2.5b-q3_gud-lco",
+     "messages": [
+      {
+       "role": "user",
+       "content": "Di hola"
+      }
+     ],
+     "max_tokens": 64
+    }
+   },
+   "response": {
+    "status": 400,
+    "headers": {
+     "content-type": "application/json; charset=utf-8"
+    },
+    "json": {
+     "error": {
+      "message": "Request body is not valid JSON.",
+      "type": "invalid_request_error",
+      "param": null,
+      "code": null
+     }
+    }
+   },
+   "expect": {
+    "code": null,
+    "rule": "error",
+    "reject": "error_code_missing"
+   }
+  }
+ ]
+}
