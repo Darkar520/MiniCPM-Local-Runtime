@@ -10,10 +10,11 @@
     ".zcode/skills/mobile-performance-optimization/SKILL.md": "37e9805a1efc31e0f757993c6a03e62d251cb2005c8793ecf87bed6ec1c17c36",
     ".zcode/skills/model-lifecycle-management/SKILL.md": "e69a1057154526f5310dd3b6b755d7b594796faeedc8672d26bd9886e095c9e9",
     ".zcode/skills/multi-agent-coordination/SKILL.md": "c2cf36728bc1694862160d891cd6e15b816d22ee098085b72e0d92df1f320084",
+    ".zcode/skills/phase-gated-execution/SKILL.md": "8808e68b9c1da2a3d15555b1d28e9e6d9cf54781d321d96f06a05f9a13607d3a",
     ".zcode/skills/project-knowledge-management/SKILL.md": "9df7f821b2231c5663681743fdbf4576e91674940be1a5e0f9a17136fa2fa2b2",
     ".zcode/skills/runtime-testing-validation/SKILL.md": "3aa362befc8bd74dde752bb80efd8bd2d2a34bd2880f9fa51dad7525c83c619b",
     ".zcode/skills/upstream-integration/SKILL.md": "649b2055f61d1b618cc0e70df5d2c0d2cf069f8a585c8b7221ead7240e6d1de2"
   },
   "generated_by": "scripts/sync/sync_agent_infra.py",
-  "skill_count": 11
+  "skill_count": 12
 }

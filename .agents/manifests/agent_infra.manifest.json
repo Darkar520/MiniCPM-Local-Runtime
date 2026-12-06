@@ -12,6 +12,7 @@
     "mobile-performance-optimization",
     "model-lifecycle-management",
     "multi-agent-coordination",
+    "phase-gated-execution",
     "project-knowledge-management",
     "runtime-testing-validation",
     "upstream-integration"
@@ -78,6 +79,7 @@
         ".zcode/skills/mobile-performance-optimization/SKILL.md",
         ".zcode/skills/model-lifecycle-management/SKILL.md",
         ".zcode/skills/multi-agent-coordination/SKILL.md",
+        ".zcode/skills/phase-gated-execution/SKILL.md",
         ".zcode/skills/project-knowledge-management/SKILL.md",
         ".zcode/skills/runtime-testing-validation/SKILL.md",
         ".zcode/skills/upstream-integration/SKILL.md"
@@ -100,10 +102,11 @@
     ".agents/skills/mobile-performance-optimization/SKILL.md": "37e9805a1efc31e0f757993c6a03e62d251cb2005c8793ecf87bed6ec1c17c36",
     ".agents/skills/model-lifecycle-management/SKILL.md": "e69a1057154526f5310dd3b6b755d7b594796faeedc8672d26bd9886e095c9e9",
     ".agents/skills/multi-agent-coordination/SKILL.md": "c2cf36728bc1694862160d891cd6e15b816d22ee098085b72e0d92df1f320084",
+    ".agents/skills/phase-gated-execution/SKILL.md": "8808e68b9c1da2a3d15555b1d28e9e6d9cf54781d321d96f06a05f9a13607d3a",
     ".agents/skills/project-knowledge-management/SKILL.md": "9df7f821b2231c5663681743fdbf4576e91674940be1a5e0f9a17136fa2fa2b2",
     ".agents/skills/runtime-testing-validation/SKILL.md": "3aa362befc8bd74dde752bb80efd8bd2d2a34bd2880f9fa51dad7525c83c619b",
     ".agents/skills/upstream-integration/SKILL.md": "649b2055f61d1b618cc0e70df5d2c0d2cf069f8a585c8b7221ead7240e6d1de2",
-    "AGENTS.md": "635a06e9c1951087a224e5dd1c30e5bb56b04ba79c5ff3497f982bc672af68be"
+    "AGENTS.md": "c6a2e305104e33c7e9cc0ce9f0ae1f31619072bde0fa668166a5485be030db2e"
   },
   "derived_sha256": {
     ".codex/README.md": "cb573bf5a56cf6d959b47c0615f622b190e22d3e47b139c7fc63770f1808ebe4",
@@ -128,7 +131,7 @@
     ".zcode/agents/testing-benchmarks-specialist.md": "ee1fc28f850b341b26dc3a0c2aabbbea5719394598f57cb55b8bcd6a581541aa",
     ".zcode/agents/upstream-integration-specialist.md": "85907859282d7898a60f7e4a7b4d5660a088fa2f1c3885a869d3579b9273c451",
     ".zcode/agents/ux-specialist.md": "53bb26ab7c7db64be9baf66e30bbc84f149dc54fdd631842f3ffcddf335b2de0",
-    ".zcode/skills/.generated-from-agents-manifest.json": "e6171706b59b87891232f6b401100fd57534ce2dca04bf691ca32f2eb159b645",
+    ".zcode/skills/.generated-from-agents-manifest.json": "1c6e0f2dbe12f52ef6246c74d0898f2df27c7a5e797d58020a0005fa1457496f",
     ".zcode/skills/android-background-runtime/SKILL.md": "f707b574da596f170e57bae472046c5ae291f487ccd77fb656d7ccecae0d35d9",
     ".zcode/skills/android-native-engineering/SKILL.md": "a30120f7e7275ac01f5648cfae0764de4ee5b821137584cb3413d0a7bdfbf8d2",
     ".zcode/skills/architecture-security-review/SKILL.md": "3b7ef3d5f1056af1978f6df99dd2253ee0dbd1325e7ec20da6d89ff0208dab7c",
@@ -137,6 +140,7 @@
     ".zcode/skills/mobile-performance-optimization/SKILL.md": "37e9805a1efc31e0f757993c6a03e62d251cb2005c8793ecf87bed6ec1c17c36",
     ".zcode/skills/model-lifecycle-management/SKILL.md": "e69a1057154526f5310dd3b6b755d7b594796faeedc8672d26bd9886e095c9e9",
     ".zcode/skills/multi-agent-coordination/SKILL.md": "c2cf36728bc1694862160d891cd6e15b816d22ee098085b72e0d92df1f320084",
+    ".zcode/skills/phase-gated-execution/SKILL.md": "8808e68b9c1da2a3d15555b1d28e9e6d9cf54781d321d96f06a05f9a13607d3a",
     ".zcode/skills/project-knowledge-management/SKILL.md": "9df7f821b2231c5663681743fdbf4576e91674940be1a5e0f9a17136fa2fa2b2",
     ".zcode/skills/runtime-testing-validation/SKILL.md": "3aa362befc8bd74dde752bb80efd8bd2d2a34bd2880f9fa51dad7525c83c619b",
     ".zcode/skills/upstream-integration/SKILL.md": "649b2055f61d1b618cc0e70df5d2c0d2cf069f8a585c8b7221ead7240e6d1de2"

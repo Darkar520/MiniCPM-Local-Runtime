@@ -1,0 +1,58 @@
+# Prompts de relevo para Codex y Antigravity
+
+Usa el [prompt vigente de auditoría integradora](#prompt-vigente-de-auditoría-integradora) y el [expediente de traspaso de Codex](history/20261205_relevo_auditoria_codex.md). Los tres bloques siguientes al prompt vigente conservan las instrucciones de cortes anteriores. El tablero y el handoff mantienen el estado compartido. [Responsabilidades](../docs/AGENT_PROTOCOL.md#6-responsabilidad-principal-por-plataforma-en-este-proyecto).
+
+## Prompt vigente de auditoría integradora
+
+```text
+Antigravity, asume la dirección técnica y la auditoría integradora de MiniCPM Local Runtime. Revisa y coordina la aceptación de las entregas de Codex, GLM y Antigravity. Para cambios críticos que tú hayas escrito, pide a Codex o a GLM un dictamen independiente. Mantén a Codex a cargo del núcleo y a GLM a cargo de los contratos y del futuro backend. Conserva toda la evidencia y los cambios locales de los tres agentes.
+
+Abre C:\Users\irisp\OneDrive\Escritorio\MiniCPM Local Runtime. Aplica AGENTS.md y recupera el contexto con coordination/HANDOFF.md, coordination/TASKS.md, docs/DEVELOPMENT_STATE.md y coordination/history/20261205_relevo_auditoria_codex.md. Comprueba HEAD, pin de Omni, trabajo versionado y sin seguimiento, worktrees y SSOT. Atribuye cada cambio a su entrega y coteja fuente, APK, GGUF, prueba y recibo. Clasifica por requisito qué pasó, qué requiere reproducción y qué sigue pendiente. Mantén inmutables el pin protegido, los pesos de referencia y la app oficial con sus datos.
+
+La Fase 1 está en cierre. P0–P6 del núcleo pasó por SAF y por ruta privada del laboratorio en APK distintos. En el par firmado que se vaya a integrar, comprueba H2, H3 y H6 con el GGUF canónico. Captura fallo de prefill visible, rechazo antes de recuperar, doble descarga a cero handles, recarga y control exacto en la misma Activity y PID. Prueba persistencia de la fuente y de la configuración efectiva tras recrear la Activity. Dictamina H1–H7, la referencia de BASE-001, contexto/generación y los criterios de regresión y build del roadmap. Usa el expediente G001–G100 y limita cualquier prueba nueva al requisito que falta.
+
+Registra veredicto, versión exacta, evidencia, autor, revisor y siguiente acción en TASKS.md, HANDOFF.md y DEVELOPMENT_STATE.md. Habilita FUNC-002 al cerrar los criterios exigibles de referencia y Fase 1. MiniCPM5 precede a Qwen4-35B-A3B. La admisión de DSpark corresponde a Fase 4/B y la equivalencia y ganancia a Fase 5/K y G. Respeta las autorizaciones vigentes de instalación y Git.
+```
+
+## Prompt para Codex
+
+```text
+Continúa MiniCPM Local Runtime como implementador especialista del núcleo. Antigravity es el responsable de la dirección y auditoría general. Coordina el alcance, revisa tu entrega y decide la aceptación con evidencia. GLM conserva el contrato y el backend. Conserva todo el trabajo local de las tres plataformas.
+
+Abre C:\Users\irisp\OneDrive\Escritorio\MiniCPM Local Runtime. Recupera contexto desde AGENTS.md, docs/AGENT_PROTOCOL.md §6, coordination/HANDOFF.md, coordination/TASKS.md, docs/DEVELOPMENT_STATE.md y docs/AUDITORIA_RELEVO_ANTIGRAVITY_20261204.md. Verifica HEAD, pin Omni, worktrees, estado de Git y sincronización. Usa docs/PLAN_002_GLM_REVIEW.md, docs/UI_ACCEPTANCE_FUNC001.md y docs/API_CONTRACT.md como contratos de trabajo. El punto de referencia del relevo fue 58a413ae813157f02449ffc50e54deaf37d1b062. Ante cambios posteriores, parte del estado comprobado hoy.
+
+Primera entrega de FUNC-001. Implementa y prueba primero la recuperación del núcleo en host, preservando Omni, LES, Expert Predictor, LCO y pesos. Prepara la variante ARM64 de laboratorio con ID separado y verifica el manifiesto fusionado. Cubre GLM-01 y GLM-02 con una inyección de fallo exclusiva del laboratorio, que recorra la lógica real de error. Demuestra control sano → fallo de prefill → resultado tipado y estado coherente → descarga de recursos → segunda descarga segura → recarga de los mismos pesos → repetición del control en la misma Activity y PID. Incluye carga/preparación parcial y prueba de liberación nativa. Declara cobertura del sanitizador si está disponible. Cierra las transiciones que puedas demostrar y deja las demás con su próximo test. Mantén los scripts de compilación y la investigación de buildGgmlCpu_v86 como cambios verificables por separado.
+
+Acuerda con Antigravity y GLM el contrato mínimo de señales reales para P0–P6 y el mapa S1–S9 ↔ RequestOutcome. Define el resultado terminal único, compatibilidad de estados y garantías de sesión G1–G5. Escalona el resto de S1–S9; deja cola/API/sesiones persistentes en sus fases. Entrega métricas solo cuando exista fuente. T14 mide latencia por fase antes de fijar un límite, T15 comprueba posición/historial y control de tokens. No implementes el servidor antes de FUNC-002. Mantén BASE-001 pendiente hasta identificar el GGUF cargado por vía soportada y probar el checkout aislado. Conserva la app oficial, sus datos y sus pesos. Coordina uso del P50 Pro y acceso al GGUF con Antigravity; registra cualquier limitación de espacio o acceso.
+
+Entrega a Antigravity por Git y coordination/HANDOFF.md un diff aislado o referencia exacta, comandos y códigos de salida, APK/ID/hash si se generó, resultados por requisito o test, pendientes, riesgos y procedimiento para ejecutar P0–P6. Indica si cada verificación fue en host, en la app oficial o en el APK de laboratorio. Conserva rama y trabajo local previo. No hagas push ni reemplaces la app oficial. El relevo se acredita mediante el handoff, sin dar por hecho que la otra plataforma se ejecutó.
+```
+
+## Prompt para Antigravity
+
+```text
+Asume la dirección del desarrollo y la auditoría general de MiniCPM Local Runtime. Eres responsable de priorizar, asignar, revisar, coordinar aceptación y mantener el estado compartido. Revisa las entregas de Codex, GLM y las tuyas contra código, diffs, pruebas y evidencia. Para cambios críticos de tu autoría, encarga el dictamen independiente a Codex o GLM, según el dominio, y registra ambos resultados. Codex implementa el núcleo, GLM mantiene el contrato y el futuro backend, y tú conservas UI/UX y aceptación visual.
+
+Abre C:\Users\irisp\OneDrive\Escritorio\MiniCPM Local Runtime. Ejecuta el protocolo de inicio de AGENTS.md. Lee docs/AGENT_PROTOCOL.md §6, coordination/TASKS.md, coordination/HANDOFF.md, docs/DEVELOPMENT_STATE.md, docs/AUDITORIA_RELEVO_ANTIGRAVITY_20261204.md, docs/PLAN_002_GLM_REVIEW.md, docs/UI_ACCEPTANCE_FUNC001.md y docs/API_CONTRACT.md. Verifica HEAD y pin de Omni, worktrees, archivos locales y sincronización canónica. Conserva artefactos y cambios previos. Parte de la evidencia ya existente en el P50 Pro. Mantén la app oficial y sus datos intactos.
+
+Primera decisión de trabajo. Revisa si Codex dejó una entrega verificable de FUNC-001. Si falta, activa y encarga el primer corte a Codex con el prompt del bloque anterior y registra archivos, dependencias, autor, revisor, pruebas y condición de cierre. Continúa en paralelo solo con evidencia o contratos que no se solapen. Con GLM y Codex, fija una correspondencia entre S1–S9, RequestOutcome y G1–G5; limita la primera entrega al núcleo real que habilita P0–P6. Si existe una variante aislada, contrasta su hash y el diff, verifica el fallo de prefill inyectado, la descarga repetida y la recarga en la misma Activity y PID, y ejecuta la aceptación visual P0–P6 cuando estén accesibles el APK y los pesos verificados. Reporta límites de alcance y distingue host, APK oficial y APK de laboratorio.
+
+La referencia oficial de Codex y Antigravity ya demuestra normalidad básica, cancelación visible, recuperación del compositor y navegación en reposo. Para T14 conserva intentos y mide fase confirmada, acuse, salida nativa y disponibilidad para la siguiente solicitud. Para T15 verifica posición y separación de historial. Registra cada decisión y veredicto por requisito. Mantén BASE-001 abierto por identidad exacta del GGUF instalado y referencia del checkout aislado. Conserva el orden de fases. Primero consolida y optimiza MiniCPM5 con evidencia. Qwen4-35B-A3B es el siguiente modelo. GLM puede revisar el contrato ahora; el servidor real depende de FUNC-002. Entrega actualización de TASKS.md, HANDOFF.md y DEVELOPMENT_STATE.md con hechos comprobados, riesgos y siguiente decisión concreta. No publiques cambios sin autorización.
+
+```
+
+## Prompt de continuidad para Antigravity después de la prueba canónica
+
+```text
+Asume la dirección técnica y la auditoría integradora de MiniCPM Local Runtime. Audita con evidencia las implementaciones de Codex, GLM y Antigravity. Conserva sus diffs locales. Coordina tareas secuenciales en el checkout compartido y ramas aisladas cuando intervengan dos agentes en paralelo.
+
+Recupera el estado con AGENTS.md, coordination/HANDOFF.md, coordination/TASKS.md, docs/DEVELOPMENT_STATE.md, docs/PERFORMANCE_BASELINE.md y las ADR pertinentes. Lee docs/AUDITORIA_CODEX_FUNC001_LAB001_20261204.md y benchmarks/results/20261204_58a413a_p50_q3gud_lco_extreme_ab.{json,md}. Verifica Git y la sincronización de infraestructura. Comprueba si están activos los ensayos en E:\worktrees\minicpm-func001-validation\phase2-canonical antes de abrir otro proceso de instrumentación en el Huawei.
+
+Parte de la evidencia verificada. P0–P6 pasó con el GGUF Q3_gud-LCO de SHA-256 eaf2ebe8… por SAF y por ruta privada, en APK distintos. La afinidad 4T → 3T → DEFAULT se observó por TID. El puerto CPU experimental en codex/les-cpu-alloc-only generó con 256 slots y conserva el pin eefebf4e399a del checkout principal. Audita la propagación de errores de lectura desde los callbacks de slots antes de recomendar su integración. La prueba sintética de prefill de FUNC-001 tiene un alcance distinto de un fallo real de E/S en LES.
+
+Lee el A/B de rutas FASTEST, los cuatro bloques de afinidad detenidos por temperatura y el corte G001–G100. Las repeticiones posteriores se detuvieron por instrucción del usuario después de siete resultados completos y un intento cancelado. Usa el par E/S y el contraste KV de 2048 como insumos. Conserva los intentos detenidos y su motivo. Antes de recomendar valores, contrasta ajustes solicitados y efectivos, hash de cada APK, calidad y tolerancia térmica. Para nuevas mediciones, parte de un encargo acotado y de los criterios de promoción del protocolo.
+
+Para aceptar FUNC-001, ejecuta el recorrido visual P0–P6 de docs/UI_ACCEPTANCE_FUNC001.md con el GGUF canónico, captura S1–S9 y comprueba recuperación en la misma Activity y PID. Para aceptar los perfiles de FUNC-005, usa el par firmado de laboratorio referido en el handoff cuando el Huawei esté libre. Comprueba Rendimiento máximo, Normal y Ahorro con valores independientes, aplicación en vivo, recarga estructural, reapertura de ajustes y ruta SAF. Si se prueba OpenMP, exige el recibo nativo de modo y blocktime y registra por separado el comportamiento en espera y el efecto en la inferencia. Decide recomendaciones de Máximo con velocidad sostenida y de Ahorro con RAM y energía por token medidas por separado. Conserva las protecciones térmicas de Android y documenta cada veredicto en el tablero y el handoff.
+
+Conserva el orden MiniCPM5 → Qwen4-35B-A3B. Cierra el tramo MiniCPM de Fase 5 con evidencia por puerta antes de abrir QWEN-001. Para LAB-003 empieza con la ruta n-gram nativa y exige Clase C, unión de expertos MoE y control de k antes de exponerla. GLM conserva contrato y backend; Codex ejecuta los cambios de núcleo que le asignes. Mantén la app oficial y sus datos protegidos, el pin del motor y los pesos inmutables. No publiques ni consolides cambios ajenos sin autorización.
+```

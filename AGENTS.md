@@ -9,7 +9,7 @@
 
 Transformar la aplicación oficial Android de [`OpenBMB/MiniCPM-V-Apps`](https://github.com/OpenBMB/MiniCPM-V-Apps) (respaldada por [`tc-mb/llama.cpp-omni`](https://github.com/tc-mb/llama.cpp-omni)) en **MiniCPM Local Runtime**: una plataforma local de inferencia IA en Android modular, configurable, interoperable y optimizada para hardware móvil con memoria limitada.
 
-- **Fase actual**: Fase preparatoria de infraestructura agéntica y entorno de ingeniería. **No iniciar desarrollo funcional** hasta recibir el prompt maestro del proyecto y actualizar `coordination/TASKS.md`.
+- **Estado y fase activa**: consultar [el plan](docs/ROADMAP.md#control-de-avance-por-fases), [el tablero](coordination/TASKS.md) y [la evidencia vigente](docs/DEVELOPMENT_STATE.md). La [especificación maestra](docs/UNIVERSAL_EDGE_RUNTIME_SPEC.md) define el contrato técnico.
 - **Fuente única de verdad (SSOT)**: Todo conocimiento persistente, reglas, skills, decisiones, tareas y evidencias reside en archivos versionados en Git dentro de este repositorio. Ninguna plataforma puede depender de su memoria conversacional.
 
 ---
@@ -17,7 +17,7 @@ Transformar la aplicación oficial Android de [`OpenBMB/MiniCPM-V-Apps`](https:/
 ## 2. Restricciones técnicas críticas (hardware y motor)
 
 - **Dispositivo de validación principal**: Huawei P50 Pro — Qualcomm Snapdragon 888 (ARMv8.2-a: `dotprod`, `fp16`; **sin** `i8mm`/`bf16`), GPU Adreno 660, **8 GB de RAM**, Android 12 / EMUI, arquitectura `arm64-v8a`, almacenamiento interno limitado.
-- **Modelo de referencia**: `MiniCPM5-15B-A2.5B Q3_gud-LCO` (~6.8 GB), ya ejecutado con éxito en este hardware mediante la app oficial.
+- **Modelo de referencia**: `MiniCPM5-15B-A2.5B Q3_gud-LCO` (~6.8 GB), verificado por hash y ejecutado en `.lab` en el P50 Pro. La [línea base](docs/PERFORMANCE_BASELINE.md) conserva por separado el piloto oficial y la identidad pendiente de su archivo privado.
 - **Motor protegido**: `tc-mb/llama.cpp-omni` con **LES** (Lookahead Expert Scheduling), **Expert Predictor**, carga dinámica **MoE** y formato **LCO**. Preservar estas capacidades es una restricción dura de arquitectura.
 - **Requisitos upstream verificados** (`OpenBMB/MiniCPM-V-Apps@a7e37b7f4d0e`): `compileSdk 36 (minor 1)`, `minSdk 24`, `targetSdk 36`, `abiFilters = arm64-v8a`, `ndkVersion = 27.0.12077973`, CMake `4.1.2` en `app/build.gradle.kts` (el README upstream aún menciona `3.22.1`), AGP `9.1.1`, Gradle wrapper `9.3.1`, página flexible 16 KB (`-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON`).
 
@@ -90,6 +90,7 @@ Antes de concluir cualquier tarea:
 
 - **Modo secuencial (predeterminado)** cuando las tres plataformas comparten el mismo directorio de trabajo: una plataforma actúa, valida y actualiza `HANDOFF.md` antes de que otra retome.
 - **Modo paralelo**: usar ramas dedicadas y `git worktree` independientes (`agent/<plataforma>/<tema>`), sin editar simultáneamente los mismos archivos ni hacer merges automáticos ante conflictos.
+- **Avance por fases**. Codex, Antigravity y GLM/ZCode clasifican cada encargo por fase, tarea y puerta. La rama de producto solo avanza cuando todos los criterios exigibles tienen evidencia y veredicto. Una orden explícita para adelantar ejecución abre un prototipo aislado. Una solicitud de una fase previa o en cierre se atiende como remediación de esa fase. Aplicar [phase-gated-execution](.agents/skills/phase-gated-execution/SKILL.md).
 - **Control de versiones**: prohibido `git push` sin autorización explícita del usuario; prohibido `--force`, `reset --hard` o limpiezas destructivas que puedan borrar trabajo de otro agente.
 - **Revisión cruzada**: para cambios críticos (motor nativo, LES/MoE, servidor API/seguridad, ciclos de vida Android/EMUI, integración upstream), un segundo modelo audita con evidencia y pruebas (ver `docs/AGENT_PROTOCOL.md` y skill `multi-agent-coordination`). La evidencia experimental siempre prevalece sobre el consenso entre agentes.
 - **Criterios de aceptación**: toda entrega exige (a) alcance respetado, (b) ausencia de regresiones en `llama.cpp-omni`/LES y memoria, (c) pruebas o validaciones ejecutadas con evidencia trazable y (d) documentación/handoff sincronizados.
@@ -108,6 +109,7 @@ Antes de concluir cualquier tarea:
 | `model-lifecycle-management` | Importación GGUF/LCO, descargas reanudables, SHA-256, Scoped Storage/SAF, carga/descarga multi-modelo |
 | `runtime-testing-validation` | Tests unit/integración/instrumentados, benchmarks reproducibles (tok/s, TTFT, RAM, temp) y regresiones |
 | `architecture-security-review` | Contratos modulares, concurrencia, seguridad API local, permisos, secretos, revisión independiente |
+| `phase-gated-execution` | Enrutar peticiones y certificar el cierre de fases y puertas con evidencia |
 | `multi-agent-coordination` | Handoffs Codex/Antigravity/GLM, worktrees, conflictos, revisión cruzada y continuidad |
 | `project-knowledge-management` | Memoria viva, ADRs, matriz de capacidades, higiene de contexto y detección de desactualización |
 | `upstream-integration` | Forks, submódulo `llama.cpp-omni`, seguimiento de `MiniCPM-V-Apps`, conflictos nativos y reproducibilidad |

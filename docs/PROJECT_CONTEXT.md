@@ -4,7 +4,7 @@
 
 **MiniCPM Local Runtime** (nombre provisional) busca evolucionar la aplicación oficial Android [`OpenBMB/MiniCPM-V-Apps`](https://github.com/OpenBMB/MiniCPM-V-Apps) —respaldada por el motor nativo [`tc-mb/llama.cpp-omni`](https://github.com/tc-mb/llama.cpp-omni)— hacia una plataforma local de inferencia IA en Android modular, configurable, interoperable y optimizada para hardware móvil con memoria limitada.
 
-La fase actual corresponde exclusivamente a la **Fase 0 (Preparatoria)**: construir una infraestructura agéntica unificada, persistente, interoperable y reproducible para trabajar indistintamente desde **OpenAI Codex**, **Google Antigravity** y **GLM / Z.ai (ZCode)** bajo un modelo *Single Source of Truth* (SSOT). **El desarrollo funcional comenzará únicamente al recibir el prompt maestro del proyecto.**
+La infraestructura compartida por **OpenAI Codex**, **Google Antigravity** y **GLM / Z.ai (ZCode)** está establecida. El proyecto integró el upstream y obtuvo una compilación de host de referencia. La [especificación maestra](UNIVERSAL_EDGE_RUNTIME_SPEC.md) amplía el alcance a inferencia local multimotor y out-of-core. [Estado y evidencia](DEVELOPMENT_STATE.md).
 
 ## 2. Hardware de validación principal
 
@@ -26,7 +26,7 @@ La fase actual corresponde exclusivamente a la **Fase 0 (Preparatoria)**: constr
 
 ## 4. Capacidades funcionales previstas (fuera de alcance en Fase 0)
 
-Las siguientes capacidades pertenecen a fases posteriores tras recibir el prompt maestro y **no se implementan todavía**:
+Las siguientes capacidades corresponden a fases funcionales pendientes en el [plan](ROADMAP.md):
 
 - Configuración avanzada de inferencia conectada de extremo a extremo al motor nativo.
 - Ejecución persistente en segundo plano (`Foreground Service` + `Bound Service`).

@@ -23,7 +23,7 @@ Las tres plataformas trabajan directamente sobre el **mismo sistema de archivos 
 | :--- | :--- | :--- | :--- | :--- |
 | Cliente instalado en la máquina | **Detectado** | **Detectado** *(nota: npm CLI `0.27.0` desactualizado)* | **Detectado** | Inspección local 2026-12-04 |
 | Lectura de `AGENTS.md` raíz (< 20 KB) | **Validado** *(nativo, cap 24 KB)* | **Configurado / Pendiente de validación** *(nativo, cap 32 KiB)* | **Configurado / Pendiente de validación** *(nativo)* | `AGENTS.md` único en raíz |
-| Descubrimiento de 11 skills canónicas | **Validado** *(nativo en `.agents/skills/`)* | **Configurado / Pendiente de validación** *(nativo en `.agents/skills/`)* | **Configurado / Pendiente de validación** *(espejo SHA-256 en `.zcode/skills/`)* | `.agents/skills/` -> sync verificado |
+| Descubrimiento del catálogo canónico | **Validado para el catálogo original** *(nativo en `.agents/skills/`)* | **Configurado / Pendiente de validación** *(nativo en `.agents/skills/`)* | **Configurado / Pendiente de validación** *(espejo SHA-256 en `.zcode/skills/`)* | El manifiesto SSOT registra el catálogo vigente. `PLAN-003` verificó el espejo de `phase-gated-execution`. Su descubrimiento en sesiones de cada plataforma se comprueba por separado. |
 | Consumo de 10 roles universales | **Validado** *(lectura directa `.agents/roles/ROLES.json`)* | **Configurado / Pendiente de validación** *(adaptador `.codex/agents/*.toml`)* | **Configurado / Pendiente de validación** *(adaptador `.zcode/agents/*.md`)* | `.agents/roles/ROLES.json` -> sync verificado |
 | Lectura de `docs/`, `TASKS.md`, `HANDOFF.md` | **Validado** | **Configurado / Pendiente de validación** | **Configurado / Pendiente de validación** | Archivos Markdown compartidos en Git |
 | Ejecución de scripts Python/PowerShell locales | **Validado** | **Configurado / Pendiente de validación** | **Configurado / Pendiente de validación** | `scripts/{diagnostics,validation,sync}/` |
@@ -41,7 +41,7 @@ Las tres plataformas trabajan directamente sobre el **mismo sistema de archivos 
 Cada plataforma debe demostrar en una sesión real sobre la raíz del repositorio que puede:
 
 1. Localizar y leer `AGENTS.md` sin truncado.
-2. Listar y reconocer las 11 skills compartidas (`.agents/skills/` en Antigravity/Codex; `.zcode/skills/` en ZCode).
+2. Listar y reconocer las skills del manifiesto SSOT vigente, incluida `phase-gated-execution` (`.agents/skills/` en Antigravity/Codex; `.zcode/skills/` en ZCode).
 3. Leer `docs/PROJECT_CONTEXT.md`, `docs/ARCHITECTURE.md` y `docs/DECISIONS.md`.
 4. Recuperar el estado actual desde `docs/DEVELOPMENT_STATE.md`.
 5. Identificar la tarea actual o siguiente en `coordination/TASKS.md`.
@@ -91,3 +91,15 @@ Ejecuta únicamente una comprobación de solo lectura de la infraestructura agé
 2. **OpenAI Codex**: abrir la misma carpeta raíz en **Codex Desktop App** (`OpenAI.Codex 26.1120.6357.0`; evitar el CLI npm antiguo `0.27.0` hasta actualizarlo). Descubre automáticamente `AGENTS.md`, `.agents/skills/` y `.codex/agents/`.
 3. **GLM / Z.ai (ZCode)**: abrir la misma carpeta raíz en **ZCode 4.0.0** con el proveedor `Z.ai Coding Plan` (`GLM-5.4`). Si acabas de hacer `git pull`/cambio de rama o sincronización, ejecuta `/reload` en el compositor para recargar `AGENTS.md`, `.zcode/skills/` y `.zcode/agents/`.
 4. **Regla de convivencia**: trabajar en modo secuencial por defecto (una plataforma edita a la vez y actualiza `coordination/HANDOFF.md`) o abrir un `git worktree` separado por plataforma cuando se requiera trabajo en paralelo.
+
+## 6. Capacidades pertinentes para el reparto
+
+Corte 2026-12-04. Se verificaron las versiones locales de los tres clientes. El reparto está en el [protocolo de coordinación](AGENT_PROTOCOL.md#6-responsabilidad-principal-por-plataforma-en-este-proyecto).
+
+| Plataforma | Cliente observado | Capacidades documentadas y aplicación al runtime |
+| :--- | :--- | :--- |
+| Codex | App `26.1120.6357.0` | OpenAI documenta análisis de código, revisión de diffs, ejecución de pruebas y refactors. La asignación a arquitectura, JNI y razonamiento de memoria se valida con las pruebas del propio proyecto. [Ingeniería con Codex](https://openai.com/business/solutions/engineering/), [revisión de código](https://learn.chatgpt.com/docs/code-review). |
+| Antigravity | App `2.34.0.0` | Google documenta navegación, capturas y verificación de interfaces web desde el navegador integrado, con disponibilidad según cuenta/superficie. La rama App publicó `2.38.0` el 3 de diciembre; la instalación observada sigue en `2.34.0`. La UI nativa necesita evidencia del APK en Android. [Navegador](https://antigravity.google/docs/browser), [changelog](https://antigravity.google/docs/changelog?tab=hub). |
+| GLM / ZCode | ZCode `4.0.0.10870` | Z.ai documenta integración con `GLM-5.4`, contexto amplio, terminal, herramientas y revisión de tareas con varios pasos. `4.0.0` incorporó el modelo preconfigurado; el changelog publica `4.1.2` el 1 de diciembre. Asignar API y pruebas de contrato aprovecha ese flujo y produce resultados repetibles que podremos evaluar localmente. [ZCode Agent](https://zcode.z.ai/en/docs/agents), [changelog](https://zcode.z.ai/en/changelog). |
+
+Las fuentes describen funciones disponibles y afirmaciones de sus proveedores. El desempeño comparado en MiniCPM queda pendiente de evaluar con los criterios del protocolo.

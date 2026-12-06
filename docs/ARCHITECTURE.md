@@ -83,7 +83,7 @@ Verificado directamente en el código fuente (`MainActivity.kt` + `LlamaEngine.k
        super.onStop()
    }
    ```
-   Cualquier cambio de app, botón Home, pantalla apagada o apertura de `ModelManagerActivity` dispara `onStop()` y mata inmediatamente la corrutina de generación.
+   Cuando la Activity pasa por `onStop()`, se solicita cancelar la corrutina de generación. El tiempo efectivo de retorno depende de la etapa nativa en curso.
 2. **Acoplamiento de la corrutina y estado de chat a la `Activity` (`MainActivity.kt:53, 60, 663`)**: `generationJob` corre en `lifecycleScope`, y tanto `fullResponse` como `messages` viven como campos locales de `MainActivity` sin `ViewModel` ni repositorio persistente de sesión; al recrearse o cerrarse la `Activity` se pierde el flujo y el texto parcial.
 3. **Cancelación incompleta hacia nativo**: `onStop()` cancela `generationJob` (provocando `CancellationException` en el `Flow` de `LlamaEngine.kt:1346-1349`), sin llamar a `nativeCancelGeneration()` ni a `llama_set_abort_callback()`; si el motor estaba en prefill largo dentro de `processUserPrompt()`, el hilo nativo sigue bloqueado sin abortarse limpiamente.
 4. **Ausencia de `ForegroundService` de inferencia**: el proyecto ya tiene `ModelDownloadService` (`foregroundServiceType="dataSync"` + `PARTIAL_WAKE_LOCK`) solo para descargas, pero no existe ningún servicio foreground que proteja el proceso durante inferencia activa o servidor API frente a Doze, Cached App Freezer (Android 12) y PowerGenie/LMK de EMUI.
@@ -94,7 +94,7 @@ Verificado directamente en el código fuente (`MainActivity.kt` + `LlamaEngine.k
 - **Hallazgo real**: `llama.cpp-omni/tools/server/` **sí incluye** el servidor completo heredado de `llama.cpp` (`server.cpp`, `server-context.{h,cpp}`, `server-http.{h,cpp}`, `server-chat.{h,cpp}`, `server-task.{h,cpp}`, `server-queue.{h,cpp}`, `server-tools.{h,cpp}`, `server-omni.cpp`, `server-voxcpm2.cpp`, `vendor/cpp-httplib` y `vendor/nlohmann/json`), con rutas OpenAI (`/v1/models`, `/v1/chat/completions`, `/v1/completions`, `/v1/responses`, `/v1/embeddings`, `/health`, tool calling y JSON Schema).
 - **Por qué NO debe lanzarse como binario `llama-server` independiente en Android**:
   1. `LLAMA_BUILD_SERVER` está desactivado en Android y `server.cpp` es un ejecutable CLI autónomo (`main()`) que carga su propia instancia `llama_model` y `server_context`.
-  2. En 8 GB de RAM (Huawei P50 Pro), tener la UI (`LlamaEngine`) y un proceso `llama-server` separado duplicaría o competiría por el modelo de ~6.8 GB, violando el requisito duro de instancia única compartida (Sección 12 y 14 del prompt maestro).
+  2. Un segundo proceso con su propio modelo y contexto violaría el contrato de instancia compartida. Las páginas mapeadas pueden compartirse parcialmente y los contextos, estados y buffers compiten por memoria. La presión resultante necesita medición. [Contrato](UNIVERSAL_EDGE_RUNTIME_SPEC.md#2-contrato-de-runtime).
   3. Además, `server-http` no se integra directamente con permisos Android, `AndroidKeystore`, lifecycle de `ForegroundService`, UI de control en vivo ni enrutamiento multimodal `TtsEngine`/`OcrEngine`.
 - **Estrategia arquitectónica recomendada (híbrida y limpia)**:
   - **Capa HTTP en Kotlin/JVM dentro del proceso `RuntimeService`** (servidor embebido ligero, p. ej. Ktor CIO o NanoHTTPD/socket HTTP streaming evaluado por huella de RAM y control real de flush SSE/cancelación; decidir en ADR de Fase 3), enlazado a `127.0.0.1` por defecto con autenticación Bearer en almacenamiento seguro.
@@ -105,7 +105,7 @@ Verificado directamente en el código fuente (`MainActivity.kt` + `LlamaEngine.k
 
 ## 3. Arquitectura objetivo para MiniCPM Local Runtime (Fases 1–7)
 
-Alineada con los módulos propuestos en la Sección 12 del prompt maestro y adaptada al paquete existente (`com.example.minicpm_v_demo` + nuevos subpaquetes `com.minicpm.runtime.*` para aislar modificaciones de archivos upstream):
+El diagrama describe la ruta de producto inicial sobre Omni, con nombres provisionales. El [plan multimotor](ROADMAP.md#fase-4--gestión-de-modelos-y-contrato-multimotor-func-004) añade un contrato mínimo y exige demostrar aislamiento de versiones/ABI y liberación de memoria antes de integrar otro motor.
 
 ```mermaid
 flowchart TD

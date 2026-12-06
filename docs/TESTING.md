@@ -11,7 +11,8 @@ Este documento concentra los comandos reproducibles y niveles de validación com
 | **Nivel 0 — Infraestructura agéntica SSOT** | Validez de `AGENTS.md`, 11 `SKILL.md`, 10 roles, enlaces internos, hashes SHA-256 y paridad de adaptadores `.zcode/` y `.codex/`. | No valida código Android ni motor nativo. | **VALIDADO (`PASS`, `7/7`)** |
 | **Nivel 1 — Entorno y Git** | Disponibilidad de herramientas (`arm64_native_build_ready=True`), espacio en disco, rama/worktrees, ausencia de deriva y detección ADB. | No compila APK ni ejecuta inferencia. | **VALIDADO (`PASS`)** |
 | **Nivel 2 — Pruebas unitarias JVM (`:app:testDebugUnitTest`)** | Tests unitarios Kotlin/JVM (`ExampleUnitTest`, `OcrTableTest`, `VisionSizeTest`). | No valida ABI ARM64, JNI ni LES en dispositivo. | **VALIDADO (`25/25 PASS`)** |
-| **Nivel 3 — Compilación nativa `arm64-v8a` (`:app:assembleDebug`)** | Gradle 9.3.1 + AGP 9.1.1 + NDK `27.0.12077973` + CMake `4.1.2` + 18 bibliotecas `.so` con páginas de 16 KB (`0x4000`) y `DT_NEEDED` consistentes. | No valida ejecución funcional, RAM ni EMUI (Regla 9). | **VALIDADO (`BUILD SUCCESSFUL`, APK `38.27 MB`, `-x buildGgmlCpu_v86`)** |
+| **Nivel 2b — Contrato API en el cable (host)** | Que los vectores del contrato son coherentes, que el validador rechaza 21 violaciones por su motivo y que `curl`, el SDK `openai` y `fetch` de Node aceptan el formato contra un doble de prueba. | No demuestra que exista un servidor, runtime ni dispositivo: vectores, doble y validador salen del mismo contrato. | **VALIDADO contra el doble (`PLAN-002`)**; servidor pendiente de `FUNC-003` |
+| **Nivel 3 — Compilación nativa `arm64-v8a`** | Artefacto histórico de `:app:assembleDebug -x buildGgmlCpu_v86`. APK ~38.27 MiB, 18 bibliotecas AArch64, segmentos ELF y ZIP alineados a 16 KiB. | La aceptación funcional, RAM y EMUI requieren dispositivo. | **BUILD histórico exitoso, artefacto revalidado** |
 | **Nivel 4 — Validación funcional y benchmarks en Huawei P50 Pro** | Carga real de `MiniCPM5-15B-A2.5B Q3_gud-LCO`, `tok/s`, TTFT, prefill, RAM máxima/sostenida, temperatura, segundo plano EMUI y calidad de razonamiento. | Nivel autoritativo final (Regla 10). | **`PENDIENTE_HARDWARE_FISICO`** |
 
 ---
@@ -19,7 +20,7 @@ Este documento concentra los comandos reproducibles y niveles de validación com
 ## 2. Comandos reproducibles de infraestructura y diagnóstico
 
 ```powershell
-# Validar infraestructura agéntica SSOT (AGENTS.md, 11 skills, roles, docs, adaptadores SHA-256)
+# Validar infraestructura agéntica SSOT (AGENTS.md, catálogo vigente, roles, docs, adaptadores SHA-256)
 python scripts/sync/sync_agent_infra.py --check
 
 # Regenerar adaptadores derivados (.zcode/skills, .zcode/agents, .codex/agents) y actualizar manifiesto
@@ -30,6 +31,10 @@ python scripts/diagnostics/check_env.py
 python scripts/diagnostics/check_git_state.py
 python scripts/diagnostics/check_adb_device.py
 
+# Enlaces y anclas de la documentación propia (AGENTS.md, docs/, coordination/, tests/, benchmarks/ y scripts/{diagnostics,validation,sync}/)
+python scripts/diagnostics/check_doc_links.py
+python scripts/diagnostics/check_doc_links.py --changed
+
 # Suite integral de infraestructura (incluye 3 controles negativos aislados)
 python scripts/validation/validate_all.py
 ```
@@ -39,7 +44,7 @@ python scripts/validation/validate_all.py
 ## 3. Comando reproducible de compilación base Android en Windows (en unidad `E:`)
 
 > Usar un worktree sin espacios ni OneDrive (p. ej. `E:\worktrees\minicpm-baseline-build`) y cachés en `E:\AndroidToolchain` debido al espacio limitado de `C:` (~5.4 GB libres).
-> Nota sobre Windows: la tarea upstream `:app:buildGgmlCpu_v86` (`app/build.gradle.kts:150`) se bloquea en Windows por `ProcessBuilder.inheritIO()`; excluirla con `-x buildGgmlCpu_v86` compila sin modificar código fuente todas las librerías ARM64 requeridas por Snapdragon 888 (ARMv8.2-a).
+> Nota sobre Windows: se reportó un atasco en `:app:buildGgmlCpu_v86`. El workaround excluye la tarea para el objetivo ARMv8.2-a. Falta reproducir el atasco y separar la hipótesis de `ProcessBuilder.inheritIO()` de otras causas. [Auditoría A02](IMPLEMENTATION_AUDIT.md#2-hallazgos-y-decisiones-pendientes).
 
 ```powershell
 $env:JAVA_HOME = "E:\Tools\jdk-21.0.12.1+1"
@@ -60,15 +65,20 @@ cmd /c 'gradlew.bat --no-daemon "-Dorg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=
 ```powershell
 $apk = "E:\worktrees\minicpm-baseline-build\MiniCPM-V-demo-Android\app\build\outputs\apk\debug\app-debug.apk"
 & "E:\AndroidToolchain\sdk\build-tools\36.1.0\aapt2.exe" dump badging $apk | Select-String -Pattern '^package:|sdkVersion:|targetSdkVersion:|native-code:'
+& "E:\AndroidToolchain\sdk\build-tools\36.1.0\zipalign.exe" -c -P 16 4 $apk
+Get-FileHash -Algorithm SHA256 -LiteralPath $apk
 $readelf = "E:\AndroidToolchain\sdk\ndk\27.0.12077973\toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-readelf.exe"
 & $readelf -l <ruta-a-libminicpm_v_demo.so> | Select-String -Pattern 'LOAD'
 ```
 
-### Instalación en Huawei P50 Pro (cuando el dispositivo esté conectado por ADB)
+### Preparación para pruebas en Huawei P50 Pro
+
+El P50 Pro está conectado. El APK de host comparte el ID `com.tianchi.minicpmv` con el instalado y la firma difiere. Conservar ambos carriles del [preflight](PERFORMANCE_BASELINE.md#2-preflight-físico-e-instalación): referencia con la app actualmente instalada y variante de laboratorio con identificador propio para el checkout. Ejecutar instalación solo tras verificar el identificador y hash del artefacto separado. El comando que sigue inspecciona el teléfono y el APK existente.
 
 ```powershell
 & "E:\AndroidToolchain\sdk\platform-tools\adb.exe" devices -l
-& "E:\AndroidToolchain\sdk\platform-tools\adb.exe" install -r "E:\worktrees\minicpm-baseline-build\MiniCPM-V-demo-Android\app\build\outputs\apk\debug\app-debug.apk"
+& "E:\AndroidToolchain\sdk\platform-tools\adb.exe" -d shell pm path com.tianchi.minicpmv
+& "E:\AndroidToolchain\sdk\build-tools\36.1.0\apksigner.bat" verify --print-certs $apk
 ```
 
 ---
@@ -82,3 +92,30 @@ $readelf = "E:\AndroidToolchain\sdk\ndk\27.0.12077973\toolchains\llvm\prebuilt\w
   - Petición concurrente por encima del límite de cola -> HTTP `429`/`503` sin corromper sesión activa.
   - Desconexión abrupta SSE -> abort nativo vía `llama_set_abort_callback()` y liberación limpia.
   - GGUF/LCO corrupto o truncado -> rechazo controlado mediante validación de cabecera / `llama_moe_experts_geometry_from_file()`.
+
+## 5. Arneses del contrato API (añadido en `PLAN-002`, GLM/ZCode)
+
+Contrato: [`docs/API_CONTRACT.md`](API_CONTRACT.md). Detalle de archivos y alcance: [`tests/integration/README.md`](../tests/integration/README.md).
+
+```bash
+python tests/integration/api_contract_check.py --fixtures tests/fixtures/api_contract_v0.json
+python tests/integration/api_contract_curl.py
+python tests/integration/api_contract_clients.py
+node tests/integration/api_contract_client.mjs
+```
+
+| Comando | Resultado el 2026-12-04 | Qué cubre |
+| :--- | :--- | :--- |
+| `api_contract_check.py --fixtures` | exit 0: 32 vectores aceptados y 21 controles negativos rechazados | Valida el propio validador con sus mutaciones |
+| `api_contract_curl.py` | exit 0: 32 de 32 | `curl` real contra el doble, captura estricta; repetido con `curl` 8.15.0 de Git for Windows y `curl` 8.21.0 de Windows |
+| `api_contract_clients.py` | exit 0: 34 de 34 | SDK `openai` 2.24.0 e `httpx` 0.28.1; además caracteriza los 16 controles de flujo |
+| `api_contract_client.mjs` | exit 0: 9 de 9 | `fetch` de Node v24.6.0; caracteriza los 16 controles de flujo |
+
+Contra un servidor real (`FUNC-003`), con el token fuera del repositorio:
+
+```bash
+python tests/integration/api_contract_check.py --fixtures tests/fixtures/api_contract_v0.json \
+  --live http://127.0.0.1:8080 --token-file <ruta fuera del repo> --canary "<texto único del prompt>"
+```
+
+Las filas de la [matriz](API_CONTRACT.md#12-matriz-de-pruebas) marcadas como de dispositivo o de runtime **no** están cubiertas por estos comandos. El ensayo de precarga de expertos para Qwen4, que exige dispositivo, está diseñado en [`docs/QWEN4_UPDATE_CONTRAST.md`](QWEN4_UPDATE_CONTRAST.md#8-propuesta-de-prueba-mínima-para-codex) y aún no se ha ejecutado.
